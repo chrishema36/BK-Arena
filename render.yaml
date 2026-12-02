@@ -4,7 +4,7 @@ services:
     name: bk-arena-api
     runtime: node
     region: oregon
-    plan: free
+    plan: starter
     rootDir: .
     buildCommand: >-
       corepack enable &&
@@ -34,7 +34,6 @@ services:
   - type: web
     name: bk-arena-web
     runtime: static
-    plan: free
     rootDir: .
     buildCommand: >-
       corepack enable &&
