@@ -10,128 +10,227 @@ export function CameraRig() {
   const { camera, gl, size } = useThree();
   const controlsRef = useRef<any>(null);
   const pointerLook = useRef({ x: 0, y: 0 });
-  const targetCamPos = useRef(new THREE.Vector3(46, 26, 62));
-  const targetLookAt = useRef(new THREE.Vector3(0, 6, 0));
+  const touchDragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
+  const targetCamPos = useRef(new THREE.Vector3(48, 25, 64));
+  const targetLookAt = useRef(new THREE.Vector3(0, 7, 0));
   const isTransitioning = useRef(false);
 
   const {
     cameraStage,
+    arenaConfig,
     activeSpaceId,
     seatMap,
     selectedSectionId,
     seatViewTarget,
   } = useArenaStore();
 
-  const isPortraitMobile = size.width < 680 && size.height > size.width;
+  const aspect = size.width / Math.max(size.height, 1);
+  const isPortrait = aspect < 0.88;
 
   const selectedSection = useMemo(
     () => seatMap?.sections.find((s) => s.id === selectedSectionId) ?? null,
     [seatMap, selectedSectionId]
   );
 
-  // Pointer look-around listener during First-Person SEAT_VIEW
+  // Stop auto-transition immediately when user drags/zooms OrbitControls
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const onStart = () => {
+      isTransitioning.current = false;
+    };
+    controls.addEventListener('start', onStart);
+    return () => controls.removeEventListener('start', onStart);
+  }, []);
+
+  // Pointer & touch drag look-around listener during First-Person SEAT_VIEW
   useEffect(() => {
     const dom = gl.domElement;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (cameraStage !== 'SEAT_VIEW') return;
+      if (e.pointerType !== 'mouse') {
+        touchDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+      }
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       if (cameraStage !== 'SEAT_VIEW') return;
-      const rect = dom.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointerLook.current.x = THREE.MathUtils.clamp(nx, -1, 1);
-      pointerLook.current.y = THREE.MathUtils.clamp(ny, -1, 1);
+
+      if (e.pointerType === 'mouse') {
+        const rect = dom.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        pointerLook.current.x = THREE.MathUtils.clamp(nx, -1, 1);
+        pointerLook.current.y = THREE.MathUtils.clamp(ny, -1, 1);
+      } else if (touchDragRef.current.active) {
+        const dx = (e.clientX - touchDragRef.current.lastX) / Math.max(size.width * 0.45, 120);
+        const dy = (e.clientY - touchDragRef.current.lastY) / Math.max(size.height * 0.45, 120);
+        touchDragRef.current.lastX = e.clientX;
+        touchDragRef.current.lastY = e.clientY;
+        pointerLook.current.x = THREE.MathUtils.clamp(pointerLook.current.x - dx * 1.4, -1, 1);
+        pointerLook.current.y = THREE.MathUtils.clamp(pointerLook.current.y - dy * 1.4, -1, 1);
+      }
     };
+
+    const onPointerUp = () => {
+      touchDragRef.current.active = false;
+    };
+
+    dom.addEventListener('pointerdown', onPointerDown);
     dom.addEventListener('pointermove', onPointerMove);
-    return () => dom.removeEventListener('pointermove', onPointerMove);
-  }, [gl, cameraStage]);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [gl, cameraStage, size.width, size.height]);
+
+  // Adjust responsive FOV cleanly so portrait phones see the full oval bowl overhead
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const targetFov =
+      cameraStage === 'SEAT_MAP_OVERHEAD' && isPortrait
+        ? 58
+        : cameraStage === 'SEAT_VIEW'
+        ? 52
+        : 46;
+    if (Math.abs(cam.fov - targetFov) > 0.1) {
+      cam.fov = targetFov;
+      cam.updateProjectionMatrix();
+    }
+  }, [camera, cameraStage, isPortrait]);
 
   // Compute destination camera pose whenever stage / target changes
   useEffect(() => {
     if (cameraStage === 'HERO_AERIAL') {
-      targetCamPos.current.set(48, 25, 64);
+      targetCamPos.current.set(isPortrait ? 58 : 48, isPortrait ? 30 : 25, isPortrait ? 78 : 64);
       targetLookAt.current.set(0, 7, 0);
       isTransitioning.current = true;
     } else if (cameraStage === 'EXPLORE_BOWL') {
-      targetCamPos.current.set(34, 24, 38);
+      targetCamPos.current.set(isPortrait ? 44 : 34, isPortrait ? 30 : 24, isPortrait ? 50 : 38);
       targetLookAt.current.set(0, 3.0, 0);
       isTransitioning.current = true;
     } else if (cameraStage === 'EXPLORE_AREA') {
       const space = BK_ARENA_SPACES.find((s) => s.id === activeSpaceId) ?? BK_ARENA_SPACES[0];
-      targetCamPos.current.set(...space.cameraPosition);
+      const [px, py, pz] = space.cameraPosition;
+      const pullBack = isPortrait ? 1.24 : 1.0;
+      targetCamPos.current.set(px * pullBack, py * (isPortrait ? 1.1 : 1), pz * pullBack);
       targetLookAt.current.set(...space.cameraTarget);
       isTransitioning.current = true;
     } else if (cameraStage === 'SEAT_MAP_OVERHEAD') {
-      // Portrait mobile rotates overhead view 90° so the arena fits vertically just like the spec
-      if (isPortraitMobile) {
-        targetCamPos.current.set(-6, 86, 0.01);
-        targetLookAt.current.set(0, 1, 0);
+      if (isPortrait) {
+        // Pull back proportionally on narrow phones so the entire oval bowl fits cleanly
+        const distY = Math.min(138, Math.max(98, 66 / Math.max(aspect, 0.45)));
+        targetCamPos.current.set(0, distY, 10);
+        targetLookAt.current.set(0, 0.5, 0);
       } else {
-        targetCamPos.current.set(0, 62, 16);
-        targetLookAt.current.set(0, 1.5, 0);
+        targetCamPos.current.set(0, 68, 5);
+        targetLookAt.current.set(0, 0.5, 0);
       }
       isTransitioning.current = true;
     } else if (cameraStage === 'SECTION_ZOOM' && selectedSection) {
       const cos = Math.cos(selectedSection.rotationY);
       const sin = Math.sin(selectedSection.rotationY);
-      const dist = selectedSection.tier === 'FLOOR' ? 11 : 13.5;
+      const isFloor = selectedSection.tier === 'FLOOR';
+      const isCourtside = selectedSection.tier === 'COURTSIDE';
+      const isVip = selectedSection.tier === 'VIP';
+      const distBase = isFloor ? 12 : isCourtside ? 9.8 : isVip ? 11.2 : 13.8;
+      const dist = isPortrait ? distBase * 1.28 : distBase;
+      const elev = isFloor ? 7.8 : isCourtside ? 3.2 : isVip ? 1.6 : 4.6;
+
       const cx = selectedSection.posX + sin * dist;
-      const cy = selectedSection.posY + (selectedSection.tier === 'FLOOR' ? 8.5 : 5.2);
+      const cy = selectedSection.posY + elev;
       const cz = selectedSection.posZ + cos * dist;
       targetCamPos.current.set(cx, cy, cz);
-      targetLookAt.current.set(selectedSection.posX, selectedSection.posY + 1.4, selectedSection.posZ);
+      targetLookAt.current.set(
+        selectedSection.posX - sin * (isCourtside ? 0.2 : 1.2),
+        selectedSection.posY + (isVip ? 0.9 : 1.5),
+        selectedSection.posZ - cos * (isCourtside ? 0.2 : 1.2)
+      );
       isTransitioning.current = true;
     } else if (cameraStage === 'SEAT_VIEW' && seatViewTarget) {
-      const eyePos = computeSeatWorldPosition(seatViewTarget.section, seatViewTarget.seat);
-      eyePos.y += 1.2;
-      targetCamPos.current.copy(eyePos);
-      targetLookAt.current.set(0, 2.2, 0);
+      const seatPos = computeSeatWorldPosition(seatViewTarget.section, seatViewTarget.seat);
+      const fwdX = Math.sin(seatViewTarget.section.rotationY);
+      const fwdZ = Math.cos(seatViewTarget.section.rotationY);
+      // Seated eye level slightly behind headrest edge so foreground seat & row ahead frame the view
+      targetCamPos.current.set(
+        seatPos.x - fwdX * 0.28,
+        seatPos.y + 0.89,
+        seatPos.z - fwdZ * 0.28
+      );
+      if (arenaConfig === 'CONCERT' || arenaConfig === 'CONFERENCE') {
+        targetLookAt.current.set(14, 3.2, 0);
+      } else {
+        targetLookAt.current.set(0, 2.2, 0);
+      }
       pointerLook.current = { x: 0, y: 0 };
       isTransitioning.current = true;
     }
-
-    const timer = setTimeout(() => {
-      isTransitioning.current = false;
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [cameraStage, activeSpaceId, selectedSection, seatViewTarget, isPortraitMobile]);
+  }, [
+    cameraStage,
+    arenaConfig,
+    activeSpaceId,
+    selectedSection,
+    seatViewTarget,
+    isPortrait,
+    aspect,
+  ]);
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
 
     if (cameraStage === 'HERO_AERIAL') {
-      // Smooth continuous slow aerial orbit around BK Arena at night
-      const t = clock.getElapsedTime() * 0.08;
-      const radius = 68;
+      const t = clock.getElapsedTime() * 0.075;
+      const radius = isPortrait ? 82 : 68;
       const x = Math.sin(t) * radius;
       const z = Math.cos(t) * radius;
-      const y = 23 + Math.sin(t * 1.4) * 3.2;
+      const y = (isPortrait ? 28 : 23) + Math.sin(t * 1.4) * 3.0;
       camera.position.lerp(new THREE.Vector3(x, y, z), dt * 1.8);
-      camera.lookAt(0, 7.2, 0);
+      camera.lookAt(0, 7.0, 0);
       return;
     }
 
     if (cameraStage === 'SEAT_VIEW' && seatViewTarget) {
-      camera.position.lerp(targetCamPos.current, dt * 4.5);
+      camera.position.lerp(targetCamPos.current, dt * 4.8);
 
-      // Interactive look-around around the court/stage center
-      const baseDir = new THREE.Vector3(0, 2.2, 0).sub(targetCamPos.current).normalize();
-      const right = new THREE.Vector3().crossVectors(baseDir, new THREE.Vector3(0, 1, 0)).normalize();
+      const focusCenter =
+        arenaConfig === 'CONCERT' || arenaConfig === 'CONFERENCE'
+          ? new THREE.Vector3(14, 3.2, 0)
+          : new THREE.Vector3(0, 2.2, 0);
+
+      const baseDir = focusCenter.sub(targetCamPos.current).normalize();
+      const right = new THREE.Vector3()
+        .crossVectors(baseDir, new THREE.Vector3(0, 1, 0))
+        .normalize();
       const up = new THREE.Vector3(0, 1, 0);
 
       const lookTarget = targetCamPos.current
         .clone()
         .add(baseDir.multiplyScalar(22))
-        .add(right.multiplyScalar(pointerLook.current.x * 12))
-        .add(up.multiplyScalar(-pointerLook.current.y * 6.5));
+        .add(right.multiplyScalar(pointerLook.current.x * 15))
+        .add(up.multiplyScalar(-pointerLook.current.y * 8.0 + 0.5));
 
       camera.lookAt(lookTarget);
       return;
     }
 
-    // For OrbitControls modes: glide during transitions, then hand smooth control to user
     if (controlsRef.current) {
       if (isTransitioning.current) {
-        camera.position.lerp(targetCamPos.current, dt * 3.8);
-        controlsRef.current.target.lerp(targetLookAt.current, dt * 4.2);
+        camera.position.lerp(targetCamPos.current, dt * 4.2);
+        controlsRef.current.target.lerp(targetLookAt.current, dt * 4.6);
+
+        if (
+          camera.position.distanceTo(targetCamPos.current) < 0.08 &&
+          controlsRef.current.target.distanceTo(targetLookAt.current) < 0.08
+        ) {
+          isTransitioning.current = false;
+        }
       }
       controlsRef.current.update();
     }
@@ -149,8 +248,8 @@ export function CameraRig() {
       enabled={orbitEnabled}
       enableDamping
       dampingFactor={0.08}
-      minDistance={8}
-      maxDistance={95}
+      minDistance={3}
+      maxDistance={165}
       maxPolarAngle={Math.PI * 0.48}
       enableRotate={cameraStage !== 'SEAT_MAP_OVERHEAD'}
     />

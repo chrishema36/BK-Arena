@@ -571,7 +571,7 @@ export function AdminPage() {
     <div className="relative z-20 min-h-screen bg-[#06101E] pt-20 pb-24 px-4 sm:px-6">
       <div className="max-w-[1440px] mx-auto grid lg:grid-cols-12 gap-6 items-start">
         {/* ENTERPRISE LEFT SIDEBAR */}
-        <aside className="lg:col-span-3 glass-panel rounded-3xl p-4 space-y-4 lg:sticky lg:top-20">
+        <aside className="lg:col-span-3 min-w-0 w-full glass-panel rounded-3xl p-4 space-y-4 lg:sticky lg:top-20">
           <div className="p-3 rounded-2xl bg-[#0B1C34] border border-white/10 space-y-2">
             <div className="flex items-center justify-between">
               <span className="px-2.5 py-0.5 rounded-full bg-[#E9B94B] text-[#071426] text-[10px] font-extrabold uppercase">
@@ -586,7 +586,7 @@ export function AdminPage() {
             </p>
           </div>
 
-          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+          <nav className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
             {visibleTabs.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -627,7 +627,7 @@ export function AdminPage() {
         </aside>
 
         {/* MAIN WORKSPACE */}
-        <div className="lg:col-span-9 space-y-6">
+        <div className="lg:col-span-9 min-w-0 w-full space-y-6">
           <div className="glass-panel rounded-3xl px-6 py-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#E9B94B]">

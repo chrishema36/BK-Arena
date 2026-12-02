@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { formatRWF } from '@bk-arena/shared';
 import {
   createConcoursePortalTexture,
   createLedRibbonTexture,
   drawScoreboardCanvas,
   getSectionPlaqueTexture,
+  getTierFasciaTexture,
 } from './proceduralTextures';
 import { createSculptedChairGeometry } from './chairGeometry';
 import type { ArenaLayoutType } from '@bk-arena/shared';
 import type { CameraStage } from '../stores/useArenaStore';
-import type { SponsorLedDto } from '../types';
+import type { SeatMapResponse, SponsorLedDto } from '../types';
 
 interface ArenaStructureProps {
   arenaConfig: ArenaLayoutType;
@@ -18,16 +20,15 @@ interface ArenaStructureProps {
   cameraStage: CameraStage;
   activeSpaceId: string;
   sponsors: SponsorLedDto[];
+  seatMap: SeatMapResponse | null;
   lowPerf: boolean;
 }
 
 const CORNER_MOSAIC = [
-  new THREE.Color('#1457A6'),
-  new THREE.Color('#1457A6'),
+  new THREE.Color('#1C57B8'),
+  new THREE.Color('#1C57B8'),
+  new THREE.Color('#16469A'),
   new THREE.Color('#1D63C9'),
-  new THREE.Color('#E9B94B'),
-  new THREE.Color('#E9B94B'),
-  new THREE.Color('#15803D'),
 ];
 
 export function ArenaStructure({
@@ -36,6 +37,7 @@ export function ArenaStructure({
   cameraStage,
   activeSpaceId,
   sponsors,
+  seatMap,
   lowPerf,
 }: ArenaStructureProps) {
   const ribbonUpperRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -44,6 +46,39 @@ export function ArenaStructure({
 
   const chairGeo = useMemo(() => createSculptedChairGeometry(), []);
   const concourseTex = useMemo(() => createConcoursePortalTexture(), []);
+
+  // Compute live min prices per tier for architectural fascia signage
+  const tierPrices = useMemo(() => {
+    const mins = { COURTSIDE: 95000, VIP: 65000, LOWER: 15000, UPPER: 8000 };
+    if (seatMap?.sections?.length) {
+      const calc = (tier: string, fallback: number) => {
+        const list = seatMap.sections.filter((s) => s.tier === tier).map((s) => s.minPriceRwf);
+        return list.length ? Math.min(...list) : fallback;
+      };
+      mins.COURTSIDE = calc('COURTSIDE', 95000);
+      mins.VIP = calc('VIP', 65000);
+      mins.LOWER = calc('LOWER', 15000);
+      mins.UPPER = calc('UPPER', 8000);
+    }
+    return mins;
+  }, [seatMap]);
+
+  const lowerFasciaTex = useMemo(
+    () => getTierFasciaTexture('LOWER BOWL', `FROM ${formatRWF(tierPrices.LOWER)}`, '#111827', '#38BDF8'),
+    [tierPrices.LOWER]
+  );
+  const vipFasciaTex = useMemo(
+    () => getTierFasciaTexture('VIP SUITES', `FROM ${formatRWF(tierPrices.VIP)}`, '#1F1610', '#E9B94B'),
+    [tierPrices.VIP]
+  );
+  const upperFasciaTex = useMemo(
+    () => getTierFasciaTexture('UPPER BOWL', `FROM ${formatRWF(tierPrices.UPPER)}`, '#0E1729', '#93C5FD'),
+    [tierPrices.UPPER]
+  );
+  const brandFasciaTex = useMemo(
+    () => getTierFasciaTexture('BK ARENA KIGALI', "AFRICA'S EVENTS HUB", '#0A1426', '#E9B94B'),
+    []
+  );
 
   const messages = useMemo(() => {
     const active = sponsors.filter((s) => s.isActive).map((s) => s.ledMessage);
@@ -86,7 +121,6 @@ export function ArenaStructure({
       { cx: 24.8, cz: 17.8, rotY: -(3 * Math.PI) / 4 },
     ];
     for (const c of corners) {
-      // Lower & Upper corner rows
       const tiers = [
         { baseY: 1.6, rows: 5, stepY: 0.68, baseBack: 0 },
         { baseY: 10.6, rows: 4, stepY: 0.85, baseBack: 8.5 },
@@ -151,7 +185,6 @@ export function ArenaStructure({
   const concourseHighlighted =
     cameraStage === 'EXPLORE_AREA' && activeSpaceId === 'public-concourses';
 
-  // North & South Vomitory Portals matching real BK Arena sections (104-110, 114-120)
   const vomitories = useMemo(
     () => [
       { code: '104', pos: [-21.6, 3.2, -19.2] as [number, number, number], rotY: 0 },
@@ -170,37 +203,35 @@ export function ArenaStructure({
 
   return (
     <group>
-      {/* Interior Arena Floor Base */}
+      {/* Interior Obsidian Bowl Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} receiveShadow>
         <planeGeometry args={[76, 62]} />
-        <meshStandardMaterial color="#0A1220" roughness={0.85} />
+        <meshStandardMaterial color="#070D17" roughness={0.88} />
       </mesh>
 
       {/* ================================================================= */}
-      {/* STEPPED CONCRETE TIER DECKS & AISLE STAIRCASES (LOWER + UPPER)    */}
+      {/* STEPPED CONCRETE TIER DECKS & CRISP AISLE STAIRCASES              */}
       {/* ================================================================= */}
-      {/* Lower Tier Stepped Risers — North & South */}
       {[0, 1, 2, 3, 4].map((r) => (
         <group key={`ns-lower-${r}`}>
-          <mesh position={[0, 1.3 + r * 0.68, -17.5 - r * 1.05]}>
+          <mesh position={[0, 1.3 + r * 0.68, -17.5 - r * 1.05]} receiveShadow>
             <boxGeometry args={[52, 0.72, 1.1]} />
-            <meshStandardMaterial color="#141C2B" roughness={0.85} />
+            <meshStandardMaterial color="#121A29" roughness={0.82} />
           </mesh>
-          <mesh position={[0, 1.3 + r * 0.68, 17.5 + r * 1.05]}>
+          <mesh position={[0, 1.3 + r * 0.68, 17.5 + r * 1.05]} receiveShadow>
             <boxGeometry args={[52, 0.72, 1.1]} />
-            <meshStandardMaterial color="#141C2B" roughness={0.85} />
+            <meshStandardMaterial color="#121A29" roughness={0.82} />
           </mesh>
-          {/* West & East Lower Stepped Risers */}
           {r < 4 && (
             <>
-              <mesh position={[-27.5 - r * 1.05, 1.3 + r * 0.68, 0]}>
+              <mesh position={[-27.5 - r * 1.05, 1.3 + r * 0.68, 0]} receiveShadow>
                 <boxGeometry args={[1.1, 0.72, 35]} />
-                <meshStandardMaterial color="#141C2B" roughness={0.85} />
+                <meshStandardMaterial color="#121A29" roughness={0.82} />
               </mesh>
               {arenaConfig !== 'CONCERT' && arenaConfig !== 'CONFERENCE' && (
-                <mesh position={[27.5 + r * 1.05, 1.3 + r * 0.68, 0]}>
+                <mesh position={[27.5 + r * 1.05, 1.3 + r * 0.68, 0]} receiveShadow>
                   <boxGeometry args={[1.1, 0.72, 27]} />
-                  <meshStandardMaterial color="#141C2B" roughness={0.85} />
+                  <meshStandardMaterial color="#121A29" roughness={0.82} />
                 </mesh>
               )}
             </>
@@ -208,27 +239,27 @@ export function ArenaStructure({
         </group>
       ))}
 
-      {/* Upper Tier Stepped Risers — North, South, West & East */}
+      {/* Upper Tier Stepped Risers */}
       {[0, 1, 2, 3].map((r) => (
         <group key={`upper-${r}`}>
-          <mesh position={[0, 10.2 + r * 0.85, -26.5 - r * 1.05]}>
+          <mesh position={[0, 10.2 + r * 0.85, -26.5 - r * 1.05]} receiveShadow>
             <boxGeometry args={[54, 0.9, 1.15]} />
-            <meshStandardMaterial color="#111827" roughness={0.85} />
+            <meshStandardMaterial color="#0E1523" roughness={0.85} />
           </mesh>
-          <mesh position={[0, 10.2 + r * 0.85, 26.5 + r * 1.05]}>
+          <mesh position={[0, 10.2 + r * 0.85, 26.5 + r * 1.05]} receiveShadow>
             <boxGeometry args={[54, 0.9, 1.15]} />
-            <meshStandardMaterial color="#111827" roughness={0.85} />
+            <meshStandardMaterial color="#0E1523" roughness={0.85} />
           </mesh>
           {r < 3 && (
             <>
-              <mesh position={[-35.0 - r * 1.05, 10.2 + r * 0.85, 0]}>
+              <mesh position={[-35.0 - r * 1.05, 10.2 + r * 0.85, 0]} receiveShadow>
                 <boxGeometry args={[1.15, 0.9, 40]} />
-                <meshStandardMaterial color="#111827" roughness={0.85} />
+                <meshStandardMaterial color="#0E1523" roughness={0.85} />
               </mesh>
               {arenaConfig !== 'CONCERT' && arenaConfig !== 'CONFERENCE' && (
-                <mesh position={[35.0 + r * 1.05, 10.2 + r * 0.85, 0]}>
+                <mesh position={[35.0 + r * 1.05, 10.2 + r * 0.85, 0]} receiveShadow>
                   <boxGeometry args={[1.15, 0.9, 28]} />
-                  <meshStandardMaterial color="#111827" roughness={0.85} />
+                  <meshStandardMaterial color="#0E1523" roughness={0.85} />
                 </mesh>
               )}
             </>
@@ -236,29 +267,38 @@ export function ArenaStructure({
         </group>
       ))}
 
-      {/* Pale Concrete Stepped Aisle Walkways between North & South Lower Sections */}
+      {/* Architectural Concrete Stepped Aisle Walkways (North, South, West, East) */}
       {[-25.2, -18.0, -10.8, -3.6, 3.6, 10.8, 18.0, 25.2].map((ax) => (
         <group key={`aisle-${ax}`}>
           <mesh position={[ax, 2.95, -19.6]} rotation={[0.56, 0, 0]}>
-            <boxGeometry args={[0.78, 0.14, 6.2]} />
-            <meshStandardMaterial color="#475569" roughness={0.7} />
+            <boxGeometry args={[0.72, 0.14, 6.2]} />
+            <meshStandardMaterial color="#475569" roughness={0.65} />
           </mesh>
           <mesh position={[ax, 2.95, 19.6]} rotation={[-0.56, 0, 0]}>
-            <boxGeometry args={[0.78, 0.14, 6.2]} />
-            <meshStandardMaterial color="#475569" roughness={0.7} />
+            <boxGeometry args={[0.72, 0.14, 6.2]} />
+            <meshStandardMaterial color="#475569" roughness={0.65} />
+          </mesh>
+          {/* Upper tier pale aisles */}
+          <mesh position={[ax, 11.4, -28.0]} rotation={[0.66, 0, 0]}>
+            <boxGeometry args={[0.72, 0.14, 5.4]} />
+            <meshStandardMaterial color="#3B475C" roughness={0.7} />
+          </mesh>
+          <mesh position={[ax, 11.4, 28.0]} rotation={[-0.66, 0, 0]}>
+            <boxGeometry args={[0.72, 0.14, 5.4]} />
+            <meshStandardMaterial color="#3B475C" roughness={0.7} />
           </mesh>
         </group>
       ))}
 
       {/* Lower Tier Safety Glass Front Parapets */}
       {[
-        { pos: [0, 1.35, -16.6] as [number, number, number], size: [48, 0.9, 0.08] as [number, number, number] },
-        { pos: [0, 1.35, 16.6] as [number, number, number], size: [48, 0.9, 0.08] as [number, number, number] },
-        { pos: [-26.6, 1.35, 0] as [number, number, number], size: [0.08, 0.9, 32] as [number, number, number] },
+        { pos: [0, 1.35, -16.6] as [number, number, number], size: [48, 0.72, 0.07] as [number, number, number] },
+        { pos: [0, 1.35, 16.6] as [number, number, number], size: [48, 0.72, 0.07] as [number, number, number] },
+        { pos: [-26.6, 1.35, 0] as [number, number, number], size: [0.07, 0.72, 32] as [number, number, number] },
       ].map((rail, i) => (
         <mesh key={i} position={rail.pos}>
           <boxGeometry args={rail.size} />
-          <meshPhysicalMaterial color="#93C5FD" transparent opacity={0.28} roughness={0.1} />
+          <meshPhysicalMaterial color="#93C5FD" transparent opacity={0.22} roughness={0.1} />
         </mesh>
       ))}
 
@@ -278,11 +318,12 @@ export function ArenaStructure({
       <instancedMesh
         ref={cornerChairsRef}
         args={[chairGeo, undefined, cornerTransforms.length]}
+        raycast={() => null}
       >
-        <meshStandardMaterial roughness={0.42} metalness={0.12} />
+        <meshStandardMaterial roughness={0.34} metalness={0.14} />
       </instancedMesh>
 
-      {/* Recessed Concrete Vomitory Portals with Section Number Plaques (matching video 00:05) */}
+      {/* Recessed Concrete Vomitory Portals with Illuminated Threshold & Section Plaques */}
       {vomitories.map((v) => {
         if (arenaConfig === 'CONCERT' && v.code === '112') return null;
         return (
@@ -291,80 +332,113 @@ export function ArenaStructure({
               <boxGeometry args={[2.5, 2.3, 1.8]} />
               <meshStandardMaterial color="#050911" roughness={0.9} />
             </mesh>
-            {/* Warm portal floor light */}
             <mesh position={[0, -0.95, 0.85]}>
-              <planeGeometry args={[2.1, 0.25]} />
+              <planeGeometry args={[2.1, 0.22]} />
               <meshBasicMaterial color="#E9B94B" />
             </mesh>
-            {/* Numbered Header Plaque */}
             <mesh position={[0, 1.25, 0.92]}>
-              <planeGeometry args={[1.7, 0.85]} />
-              <meshBasicMaterial map={getSectionPlaqueTexture(v.code, '#1457A6')} />
+              <planeGeometry args={[1.65, 0.8]} />
+              <meshBasicMaterial map={getSectionPlaqueTexture(v.code, '#E9B94B')} />
             </mesh>
           </group>
         );
       })}
 
       {/* Structural Bowl Outer Backing Walls */}
-      <mesh position={[0, 5.2, -24.5]}>
-        <boxGeometry args={[62, 10.4, 1.0]} />
-        <meshStandardMaterial color="#0B1322" roughness={0.85} />
+      <mesh position={[0, 5.2, -28.6]}>
+        <boxGeometry args={[66, 10.6, 1.0]} />
+        <meshStandardMaterial color="#0A111F" roughness={0.88} />
       </mesh>
-      <mesh position={[0, 5.2, 24.5]}>
-        <boxGeometry args={[62, 10.4, 1.0]} />
-        <meshStandardMaterial color="#0B1322" roughness={0.85} />
+      <mesh position={[0, 5.2, 28.6]}>
+        <boxGeometry args={[66, 10.6, 1.0]} />
+        <meshStandardMaterial color="#0A111F" roughness={0.88} />
       </mesh>
-      <mesh position={[-34.5, 5.2, 0]}>
-        <boxGeometry args={[1.0, 10.4, 48]} />
-        <meshStandardMaterial color="#0B1322" roughness={0.85} />
+      <mesh position={[-36.5, 5.2, 0]}>
+        <boxGeometry args={[1.0, 10.6, 54]} />
+        <meshStandardMaterial color="#0A111F" roughness={0.88} />
       </mesh>
-      <mesh position={[34.5, 5.2, 0]}>
-        <boxGeometry args={[1.0, 10.4, 48]} />
-        <meshStandardMaterial color="#0B1322" roughness={0.85} />
+      <mesh position={[36.5, 5.2, 0]}>
+        <boxGeometry args={[1.0, 10.6, 54]} />
+        <meshStandardMaterial color="#0A111F" roughness={0.88} />
       </mesh>
 
       {/* ================================================================= */}
-      {/* VIP SUITES GALLERY + SPONSOR'S LOUNGE + CONCOURSE INTERIORS       */}
+      {/* VIP SUITES GALLERY (Clean Terrace — Unobstructed Sightlines!)     */}
       {/* ================================================================= */}
-      <group position={[0, 8.2, 0]}>
+      <group>
+        {/* Warm Copper/Timber VIP Terrace Floor Slabs (under VIP seats at y=7.4, z=±24.2) */}
+        <mesh position={[0, 7.26, -25.4]} receiveShadow>
+          <boxGeometry args={[56, 0.26, 5.8]} />
+          <meshStandardMaterial
+            color="#3D291C"
+            emissive="#8F5528"
+            emissiveIntensity={vipHighlighted ? 0.55 : 0.24}
+            roughness={0.55}
+          />
+        </mesh>
+        <mesh position={[0, 7.26, 25.4]} receiveShadow>
+          <boxGeometry args={[56, 0.26, 5.8]} />
+          <meshStandardMaterial
+            color="#3D291C"
+            emissive="#8F5528"
+            emissiveIntensity={vipHighlighted ? 0.55 : 0.24}
+            roughness={0.55}
+          />
+        </mesh>
+        <mesh position={[-33.0, 7.26, 0]}>
+          <boxGeometry args={[4.5, 0.26, 46]} />
+          <meshStandardMaterial
+            color="#3D291C"
+            emissive="#8F5528"
+            emissiveIntensity={vipHighlighted ? 0.55 : 0.2}
+            roughness={0.55}
+          />
+        </mesh>
+        <mesh position={[33.0, 7.26, 0]}>
+          <boxGeometry args={[4.5, 0.26, 46]} />
+          <meshStandardMaterial
+            color="#3D291C"
+            emissive="#8F5528"
+            emissiveIntensity={vipHighlighted ? 0.55 : 0.2}
+            roughness={0.55}
+          />
+        </mesh>
+
+        {/* Low Front Tempered Glass Balustrade (sits below seated eye height so court view stays clear!) */}
         {[
-          { pos: [0, 0, -23.6] as [number, number, number], size: [54, 1.9, 0.25] as [number, number, number] },
-          { pos: [0, 0, 23.6] as [number, number, number], size: [54, 1.9, 0.25] as [number, number, number] },
-          { pos: [-32.8, 0, 0] as [number, number, number], size: [0.25, 1.9, 44] as [number, number, number] },
-          { pos: [32.8, 0, 0] as [number, number, number], size: [0.25, 1.9, 44] as [number, number, number] },
-        ].map((wall, i) => (
-          <mesh key={i} position={wall.pos}>
-            <boxGeometry args={wall.size} />
+          { pos: [0, 7.64, -22.75] as [number, number, number], size: [54, 0.56, 0.08] as [number, number, number] },
+          { pos: [0, 7.64, 22.75] as [number, number, number], size: [54, 0.56, 0.08] as [number, number, number] },
+          { pos: [-31.0, 7.64, 0] as [number, number, number], size: [0.08, 0.56, 44] as [number, number, number] },
+          { pos: [31.0, 7.64, 0] as [number, number, number], size: [0.08, 0.56, 44] as [number, number, number] },
+        ].map((rail, i) => (
+          <mesh key={`vip-rail-${i}`} position={rail.pos} raycast={() => null}>
+            <boxGeometry args={rail.size} />
             <meshPhysicalMaterial
-              color={vipHighlighted ? '#1D4ED8' : '#091528'}
-              emissive={vipHighlighted ? '#38BDF8' : '#E9B94B'}
-              emissiveIntensity={vipHighlighted ? 0.55 : 0.14}
+              color={vipHighlighted ? '#38BDF8' : '#E9B94B'}
               transparent
-              opacity={0.62}
-              roughness={0.18}
-              metalness={0.6}
+              opacity={0.28}
+              roughness={0.12}
+              metalness={0.4}
             />
           </mesh>
         ))}
 
-        {/* Interior 3D VIP Lounge Sofas & Tables inside North & East Suites (visible in Explore Mode!) */}
-        {[-16, -5.5, 5.5, 16].map((sx) => (
-          <group key={`vip-sofa-${sx}`} position={[sx, -0.55, -24.8]}>
-            {/* Leather-style Lounge Sofa */}
-            <mesh position={[0, 0.25, 0]}>
-              <boxGeometry args={[2.6, 0.5, 0.9]} />
-              <meshStandardMaterial color="#4A4435" roughness={0.6} />
+        {/* Warm Backlit VIP Hospitality Lounge Sofas & Tables BEHIND VIP Suites (z=±27.2) */}
+        {[-16.5, -5.5, 5.5, 16.5].map((sx) => (
+          <group key={`vip-sofa-${sx}`} position={[sx, 7.45, -27.2]}>
+            <mesh position={[0, 0.3, 0]}>
+              <boxGeometry args={[2.8, 0.52, 0.9]} />
+              <meshStandardMaterial color="#5B3B28" roughness={0.55} />
             </mesh>
-            {/* Glowing Hospitality Table */}
-            <mesh position={[0, 0.22, 1.0]}>
-              <boxGeometry args={[1.4, 0.35, 0.55]} />
-              <meshStandardMaterial color="#E9B94B" emissive="#E9B94B" emissiveIntensity={0.25} />
+            <mesh position={[0, 0.25, 1.05]}>
+              <boxGeometry args={[1.4, 0.32, 0.55]} />
+              <meshStandardMaterial color="#E9B94B" emissive="#E9B94B" emissiveIntensity={0.28} />
             </mesh>
           </group>
         ))}
 
         {/* Sponsor's Lounge Bar Counter on East Mezzanine */}
-        <group position={[31.2, -0.4, 0]}>
+        <group position={[33.2, 7.6, 0]}>
           <mesh>
             <boxGeometry args={[1.2, 1.0, 9.0]} />
             <meshStandardMaterial color="#1457A6" emissive="#1457A6" emissiveIntensity={0.4} />
@@ -375,86 +449,106 @@ export function ArenaStructure({
           </mesh>
         </group>
 
-        {/* Lower & Upper Horizontal LED Ribbon Fascia Boards */}
+        {/* Architectural Lower Bowl Fascia + LED Ribbon (y=6.55) */}
         {[
-          { pos: [0, -1.25, -23.2] as [number, number, number], rot: [0, 0, 0] as [number, number, number], w: 54 },
-          { pos: [0, -1.25, 23.2] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], w: 54 },
-          { pos: [-32.3, -1.25, 0] as [number, number, number], rot: [0, Math.PI / 2, 0] as [number, number, number], w: 44 },
-          { pos: [32.3, -1.25, 0] as [number, number, number], rot: [0, -Math.PI / 2, 0] as [number, number, number], w: 44 },
+          { pos: [0, 6.72, -22.55] as [number, number, number], rot: [0, 0, 0] as [number, number, number], w: 54 },
+          { pos: [0, 6.72, 22.55] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], w: 54 },
+          { pos: [-30.8, 6.72, 0] as [number, number, number], rot: [0, Math.PI / 2, 0] as [number, number, number], w: 44 },
+          { pos: [30.8, 6.72, 0] as [number, number, number], rot: [0, -Math.PI / 2, 0] as [number, number, number], w: 44 },
         ].map((led, i) => (
-          <mesh key={i} position={led.pos} rotation={led.rot}>
-            <planeGeometry args={[led.w, 0.85]} />
+          <mesh key={`led-lower-${i}`} position={led.pos} rotation={led.rot} raycast={() => null}>
+            <planeGeometry args={[led.w, 0.78]} />
             <meshStandardMaterial
               ref={i === 0 ? ribbonLowerRef : undefined}
               map={ledRibbonTex}
               emissiveMap={ledRibbonTex}
               emissive="#FFFFFF"
-              emissiveIntensity={1.15}
+              emissiveIntensity={1.05}
             />
           </mesh>
         ))}
 
+        {/* Architectural Tier Signage Fascias (matching video 00:06–00:10 & 00:21–00:29) */}
+        {/* North & South Lower Bowl Price Fascias */}
         {[
-          { pos: [0, 1.25, -23.2] as [number, number, number], rot: [0, 0, 0] as [number, number, number], w: 54 },
-          { pos: [0, 1.25, 23.2] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], w: 54 },
-          { pos: [-32.3, 1.25, 0] as [number, number, number], rot: [0, Math.PI / 2, 0] as [number, number, number], w: 44 },
-          { pos: [32.3, 1.25, 0] as [number, number, number], rot: [0, -Math.PI / 2, 0] as [number, number, number], w: 44 },
+          { pos: [-14, 5.75, -22.5] as [number, number, number], rot: [0, 0, 0] as [number, number, number], tex: lowerFasciaTex, w: 18 },
+          { pos: [14, 5.75, -22.5] as [number, number, number], rot: [0, 0, 0] as [number, number, number], tex: brandFasciaTex, w: 18 },
+          { pos: [14, 5.75, 22.5] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], tex: lowerFasciaTex, w: 18 },
+          { pos: [-14, 5.75, 22.5] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], tex: brandFasciaTex, w: 18 },
+          // VIP Suites Header Fascia above VIP Suite Terrace
+          { pos: [0, 9.75, -24.8] as [number, number, number], rot: [0, 0, 0] as [number, number, number], tex: vipFasciaTex, w: 24 },
+          { pos: [0, 9.75, 24.8] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], tex: vipFasciaTex, w: 24 },
+          // Upper Bowl Fascia
+          { pos: [-16, 9.75, -24.8] as [number, number, number], rot: [0, 0, 0] as [number, number, number], tex: upperFasciaTex, w: 15 },
+          { pos: [16, 9.75, 24.8] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], tex: upperFasciaTex, w: 15 },
+        ].map((sign, i) => (
+          <mesh key={`fascia-${i}`} position={sign.pos} rotation={sign.rot} raycast={() => null}>
+            <planeGeometry args={[sign.w, 1.05]} />
+            <meshBasicMaterial map={sign.tex} />
+          </mesh>
+        ))}
+
+        {/* Upper Mezzanine LED Ribbon (y=10.0) */}
+        {[
+          { pos: [0, 10.48, -25.1] as [number, number, number], rot: [0, 0, 0] as [number, number, number], w: 54 },
+          { pos: [0, 10.48, 25.1] as [number, number, number], rot: [0, Math.PI, 0] as [number, number, number], w: 54 },
+          { pos: [-33.2, 10.48, 0] as [number, number, number], rot: [0, Math.PI / 2, 0] as [number, number, number], w: 44 },
+          { pos: [33.2, 10.48, 0] as [number, number, number], rot: [0, -Math.PI / 2, 0] as [number, number, number], w: 44 },
         ].map((led, i) => (
-          <mesh key={i} position={led.pos} rotation={led.rot}>
-            <planeGeometry args={[led.w, 0.85]} />
+          <mesh key={`led-upper-${i}`} position={led.pos} rotation={led.rot} raycast={() => null}>
+            <planeGeometry args={[led.w, 0.72]} />
             <meshStandardMaterial
               ref={i === 0 ? ribbonUpperRef : undefined}
               map={upperRibbonTex}
               emissiveMap={upperRibbonTex}
               emissive="#FFFFFF"
-              emissiveIntensity={1.15}
+              emissiveIntensity={1.05}
             />
           </mesh>
         ))}
       </group>
 
       {/* Public Concourses Portal Wall & CIP / Press Cutaway Rooms (visible in Explore Mode) */}
-      <group>
-        {/* South Concourse Red Portal Wall inspired by concourses.jpg */}
-        <mesh position={[0, 4.6, 29.8]}>
-          <planeGeometry args={[14, 6.2]} />
-          <meshStandardMaterial
-            map={concourseTex}
-            emissive="#E9B94B"
-            emissiveIntensity={concourseHighlighted ? 0.35 : 0.08}
-          />
-        </mesh>
-
-        {/* CIP Event Space Banquet Pods (South-East Wing) */}
-        <group position={[26, 1.2, 18]}>
-          {[-2.2, 2.2].map((dx) => (
-            <mesh key={dx} position={[dx, 0.45, 0]}>
-              <cylinderGeometry args={[1.1, 1.1, 0.8, 16]} />
-              <meshStandardMaterial
-                color="#E2E8F0"
-                emissive={activeSpaceId === 'cip-event-space' ? '#38BDF8' : '#E9B94B'}
-                emissiveIntensity={activeSpaceId === 'cip-event-space' ? 0.5 : 0.15}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Press Conference Room Backdrop & Briefing Desk (South-West Wing) */}
-        <group position={[-26, 1.2, 16]}>
-          <mesh position={[0, 1.3, -1.6]}>
-            <planeGeometry args={[5.2, 2.5]} />
+      {(cameraStage === 'EXPLORE_BOWL' || cameraStage === 'EXPLORE_AREA') && (
+        <group>
+          <mesh position={[0, 4.6, 30.8]}>
+            <planeGeometry args={[14, 6.2]} />
             <meshStandardMaterial
-              color="#102C54"
-              emissive={activeSpaceId === 'press-conference-room' ? '#38BDF8' : '#1457A6'}
-              emissiveIntensity={0.4}
+              map={concourseTex}
+              emissive="#E9B94B"
+              emissiveIntensity={concourseHighlighted ? 0.35 : 0.08}
             />
           </mesh>
-          <mesh position={[0, 0.5, 0]}>
-            <boxGeometry args={[3.6, 0.9, 0.8]} />
-            <meshStandardMaterial color="#E9B94B" />
-          </mesh>
+
+          <group position={[26, 1.2, 18]}>
+            {[-2.2, 2.2].map((dx) => (
+              <mesh key={dx} position={[dx, 0.45, 0]}>
+                <cylinderGeometry args={[1.1, 1.1, 0.8, 16]} />
+                <meshStandardMaterial
+                  color="#E2E8F0"
+                  emissive={activeSpaceId === 'cip-event-space' ? '#38BDF8' : '#E9B94B'}
+                  emissiveIntensity={activeSpaceId === 'cip-event-space' ? 0.5 : 0.15}
+                />
+              </mesh>
+            ))}
+          </group>
+
+          <group position={[-26, 1.2, 16]}>
+            <mesh position={[0, 1.3, -1.6]}>
+              <planeGeometry args={[5.2, 2.5]} />
+              <meshStandardMaterial
+                color="#102C54"
+                emissive={activeSpaceId === 'press-conference-room' ? '#38BDF8' : '#1457A6'}
+                emissiveIntensity={0.4}
+              />
+            </mesh>
+            <mesh position={[0, 0.5, 0]}>
+              <boxGeometry args={[3.6, 0.9, 0.8]} />
+              <meshStandardMaterial color="#E9B94B" />
+            </mesh>
+          </group>
         </group>
-      </group>
+      )}
 
       {/* Two End-Corner Vertical LED Video Screens */}
       {[
@@ -477,7 +571,7 @@ export function ArenaStructure({
       {!hideOverheadRig && (
         <group>
           {[-20, -10, 0, 10, 20].map((x) => (
-            <group key={x} position={[x, 16.3, 0]}>
+            <group key={x} position={[x, 16.5, 0]}>
               <mesh>
                 <boxGeometry args={[0.45, 0.85, 58]} />
                 <meshStandardMaterial color="#18212E" metalness={0.75} roughness={0.4} />
@@ -492,7 +586,7 @@ export function ArenaStructure({
             </group>
           ))}
 
-          {/* Center-Hung 4-Sided Square LED Scoreboard */}
+          {/* Center-Hung 4-Sided Square LED Jumbotron */}
           <group position={[0, 12.2, 0]}>
             {[
               [-2.1, 2.1],

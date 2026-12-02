@@ -8,6 +8,12 @@ export function MobileBottomNav() {
   const navigate = useNavigate();
   const { activeEvent, events, setCameraStage } = useArenaStore();
   const { t } = useTranslation();
+
+  // Hide bottom bar on interactive 3D Seat Selection so the 3D Seat Dock owns the viewport cleanly
+  if (location.pathname.endsWith('/seats')) {
+    return null;
+  }
+
   const targetSlug = (activeEvent || events[0])?.slug || 'demo-kigali-hoops-championship-2027';
 
   const items = [
@@ -18,7 +24,7 @@ export function MobileBottomNav() {
   ];
 
   return (
-    <nav className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-white/15 px-2 py-1.5">
+    <nav className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-white/15 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-around">
         {items.map((item) => {
           const Icon = item.icon;
@@ -42,7 +48,7 @@ export function MobileBottomNav() {
         <button
           type="button"
           onClick={() => navigate(`/events/${targetSlug}/seats`)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1457A6] text-white text-[11px] font-bold whitespace-nowrap shadow-glow"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#1457A6] text-white text-[11px] font-bold whitespace-nowrap shadow-glow"
         >
           <Ticket className="w-3.5 h-3.5 text-[#E9B94B]" />
           <span>{t.hero.seatMapCta}</span>

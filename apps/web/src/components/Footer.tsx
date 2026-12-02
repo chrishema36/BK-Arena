@@ -8,7 +8,7 @@ export function Footer() {
   const { t } = useTranslation();
 
   return (
-    <footer className="no-print relative z-20 bg-[#050D1A] border-t border-white/10">
+    <footer className="no-print relative z-20 bg-[#050D1A] border-t border-white/10 pb-20 lg:pb-0">
       <ImigongoPatternBar />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-12 grid md:grid-cols-12 gap-8 text-xs text-slate-300">
         {/* Brand & Positioning */}

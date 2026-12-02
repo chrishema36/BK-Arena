@@ -30,8 +30,8 @@ export function SeatMap2DFallback({ seatMap, onSelectSeat }: SeatMap2DFallbackPr
     seatMap.sections.find((s) => s.id === focusedSectionId) ?? visibleSections[0] ?? null;
 
   return (
-    <div className="relative z-20 pt-24 pb-24 px-4 max-w-6xl mx-auto">
-      <div className="glass-panel rounded-3xl p-5 sm:p-7 space-y-6">
+    <div className="relative z-20 pt-2 pb-4 w-full max-w-6xl mx-auto">
+      <div className="glass-panel rounded-3xl p-4 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-widest text-[#E9B94B]">

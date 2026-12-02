@@ -7,7 +7,8 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #071426;
+    overflow-x: hidden;
+    background-color: #050a14;
     color: #f5f7fa;
     font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
   }
@@ -17,7 +18,7 @@
     height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #071426;
+    background: #050a14;
   }
   ::-webkit-scrollbar-thumb {
     background: #102c54;
@@ -28,15 +29,23 @@
   }
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .glass-panel {
-  background: linear-gradient(155deg, rgba(7, 20, 38, 0.88) 0%, rgba(16, 44, 84, 0.72) 100%);
+  background: linear-gradient(155deg, rgba(7, 14, 28, 0.9) 0%, rgba(14, 34, 68, 0.78) 100%);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .glass-pill {
-  background: rgba(7, 20, 38, 0.72);
+  background: rgba(7, 14, 28, 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.14);

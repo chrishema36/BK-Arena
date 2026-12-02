@@ -28,6 +28,7 @@ export function BKArenaCanvas() {
     arenaConfig,
     activeSpaceId,
     activeEvent,
+    seatMap,
     sponsors,
     lowPerformanceMode,
     playCourtAnimation,
@@ -66,34 +67,42 @@ export function BKArenaCanvas() {
     return fallbackBackdrop;
   }
 
+  const isInteractive3D = cameraStage !== 'HERO_AERIAL';
+
   return (
     <WebGLErrorBoundary fallback={fallbackBackdrop}>
-      <div className="fixed inset-0 z-0">
+      <div
+        className="fixed inset-0 z-0"
+        style={{ touchAction: isInteractive3D ? 'none' : 'pan-y' }}
+      >
         <Canvas
           shadows={!lowPerformanceMode}
           dpr={lowPerformanceMode ? [1, 1.25] : [1, 2]}
-          camera={{ position: [48, 25, 64], fov: 46, near: 0.3, far: 450 }}
+          camera={{ position: [48, 25, 64], fov: 46, near: 0.2, far: 450 }}
           gl={{ antialias: !lowPerformanceMode, powerPreference: 'high-performance' }}
         >
-          <color attach="background" args={['#050E1D']} />
-          <fog attach="fog" args={['#050E1D', 95, 270]} />
+          <color attach="background" args={['#050A14']} />
+          <fog attach="fog" args={['#050A14', 105, 290]} />
 
-          {/* Night Atmosphere & Arena Lighting */}
-          <ambientLight intensity={0.48} color="#B8D4F8" />
-          <hemisphereLight args={['#1E40AF', '#09111F', 0.65]} />
+          {/* Night Atmosphere & Luxury Arena Studio Lighting */}
+          <ambientLight intensity={0.44} color="#C4D7F2" />
+          <hemisphereLight args={['#3B82F6', '#0A101C', 0.65]} />
           <directionalLight
-            position={[45, 70, 35]}
-            intensity={1.15}
-            color="#F8FAFC"
+            position={[40, 72, 30]}
+            intensity={1.25}
+            color="#FFFDF8"
             castShadow={!lowPerformanceMode}
           />
-          <directionalLight position={[-40, 35, -35]} intensity={0.55} color="#E9B94B" />
-          {/* Warm interior bowl lighting */}
-          <pointLight position={[0, 14, 0]} intensity={120} distance={75} color="#F5F7FA" />
-          <pointLight position={[0, 8, 36]} intensity={35} distance={48} color="#E9B94B" />
+          <directionalLight position={[-42, 42, -32]} intensity={0.62} color="#E9B94B" />
+
+          {/* Focused Court Key Lighting */}
+          <pointLight position={[0, 16, 0]} intensity={145} distance={85} color="#FFF8EB" />
+          {/* Warm Copper-Gold VIP Gallery Perimeter Glow */}
+          <pointLight position={[0, 9.5, -24]} intensity={28} distance={36} color="#F5B36A" />
+          <pointLight position={[0, 9.5, 24]} intensity={28} distance={36} color="#F5B36A" />
 
           {!lowPerformanceMode && (
-            <Stars radius={160} depth={45} count={1100} factor={3.2} saturation={0.2} fade speed={0.4} />
+            <Stars radius={165} depth={45} count={1100} factor={3.2} saturation={0.2} fade speed={0.4} />
           )}
 
           <Suspense fallback={null}>
@@ -108,6 +117,7 @@ export function BKArenaCanvas() {
               cameraStage={cameraStage}
               activeSpaceId={activeSpaceId}
               sponsors={sponsors}
+              seatMap={seatMap}
               lowPerf={lowPerformanceMode}
             />
             <ArenaFloorConfig

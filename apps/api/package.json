@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "postbuild": "prisma db push --schema=../../packages/database/prisma/schema.prisma --accept-data-loss && tsx ../../packages/database/prisma/seed.ts",
+    "postbuild": "node -e \"if(process.env.NODE_ENV==='production'){const {execSync}=require('child_process');execSync('prisma db push --schema=../../packages/database/prisma/schema.prisma --accept-data-loss && tsx ../../packages/database/prisma/seed.ts',{stdio:'inherit'})}\"",
     "dev": "node --watch --require ts-node/register src/main.ts",
     "start": "node dist/main.js",
     "test": "vitest run"

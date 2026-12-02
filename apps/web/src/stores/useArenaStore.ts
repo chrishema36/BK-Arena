@@ -34,6 +34,8 @@ interface ArenaState {
   lowPerformanceMode: boolean;
   use2DMapFallback: boolean;
   playCourtAnimation: boolean;
+  quickMultiSelect: boolean;
+  showAvailabilityOverlay: boolean;
 
   // Data
   events: EventDto[];
@@ -86,6 +88,8 @@ interface ArenaState {
   setLowPerformanceMode: (v: boolean) => void;
   setUse2DMapFallback: (v: boolean) => void;
   setPlayCourtAnimation: (v: boolean) => void;
+  setQuickMultiSelect: (v: boolean) => void;
+  setShowAvailabilityOverlay: (v: boolean) => void;
   setEvents: (events: EventDto[]) => void;
   setSponsors: (sponsors: SponsorLedDto[]) => void;
   setSiteContent: (content: Record<string, any>) => void;
@@ -95,13 +99,15 @@ interface ArenaState {
   setSelectedSectionId: (id: string | null) => void;
   setHoveredSeat: (h: { section: SeatingSectionNode; rowLabel: string; seat: SeatNode } | null) => void;
   setSeatViewTarget: (t: { section: SeatingSectionNode; rowLabel: string; seat: SeatNode } | null) => void;
-  setFilters: (patch: Partial<{
-    filterCount: number;
-    filterMaxPriceRwf: number;
-    filterTier: string;
-    filterAreaSide: string;
-    filterAccessibleOnly: boolean;
-  }>) => void;
+  setFilters: (
+    patch: Partial<{
+      filterCount: number;
+      filterMaxPriceRwf: number;
+      filterTier: string;
+      filterAreaSide: string;
+      filterAccessibleOnly: boolean;
+    }>
+  ) => void;
   setBasket: (items: BasketSeatEntry[], reservationId?: string | null, expiresAt?: string | null) => void;
   setBasketOpen: (open: boolean) => void;
   setCursorLabel: (label: string | null) => void;
@@ -126,6 +132,8 @@ export const useArenaStore = create<ArenaState>((set) => ({
   lowPerformanceMode: detectInitialLowPerf(),
   use2DMapFallback: false,
   playCourtAnimation: true,
+  quickMultiSelect: false,
+  showAvailabilityOverlay: false,
 
   events: [],
   sponsors: [],
@@ -174,6 +182,8 @@ export const useArenaStore = create<ArenaState>((set) => ({
   setLowPerformanceMode: (lowPerformanceMode) => set({ lowPerformanceMode }),
   setUse2DMapFallback: (use2DMapFallback) => set({ use2DMapFallback }),
   setPlayCourtAnimation: (playCourtAnimation) => set({ playCourtAnimation }),
+  setQuickMultiSelect: (quickMultiSelect) => set({ quickMultiSelect }),
+  setShowAvailabilityOverlay: (showAvailabilityOverlay) => set({ showAvailabilityOverlay }),
   setEvents: (events) => set({ events }),
   setSponsors: (sponsors) => set({ sponsors }),
   setSiteContent: (content) =>
