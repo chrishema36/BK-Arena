@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "postbuild": "prisma migrate deploy --schema=../../packages/database/prisma/schema.prisma && tsx ../../packages/database/prisma/seed.ts",
+    "postbuild": "prisma db push --schema=../../packages/database/prisma/schema.prisma --accept-data-loss && tsx ../../packages/database/prisma/seed.ts",
     "dev": "node --watch --require ts-node/register src/main.ts",
     "start": "node dist/main.js",
     "test": "vitest run"
