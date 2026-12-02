@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+
+# Environment files — never commit secrets
+.env
+.env.*
+!.env.example
+
+# PostgreSQL local data
+.pgdata/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/settings.json
+
+# Vite / TypeScript cache
+.vite/
+*.tsbuildinfo
+
+# pnpm lockfile override — keep the lockfile
+# pnpm-lock.yaml

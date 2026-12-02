@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bk-arena-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bkarena
+      POSTGRES_PASSWORD: bkarena_dev_pass
+      POSTGRES_DB: bk_arena
+    ports:
+      - "5432:5432"
+    volumes:
+      - bk_arena_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bkarena -d bk_arena"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: bk-arena-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://bkarena:bkarena_dev_pass@postgres:5432/bk_arena?schema=public
+      PORT: 4000
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-bk-arena-kigali-dev-jwt-secret-change-in-production-2026}
+      QR_SIGNING_SECRET: ${QR_SIGNING_SECRET:-bk-arena-qr-hmac-secret-change-in-production-2026}
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: bk-arena-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  bk_arena_pgdata:

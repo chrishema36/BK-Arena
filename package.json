@@ -1,0 +1,32 @@
+{
+  "name": "bk-arena-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BK Arena Kigali — Immersive 3D Venue Experience & Smart Ticketing Platform",
+  "packageManager": "pnpm@10.0.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @bk-arena/api --filter @bk-arena/web dev",
+    "dev:api": "pnpm --filter @bk-arena/api dev",
+    "dev:web": "pnpm --filter @bk-arena/web dev",
+    "build": "pnpm --filter @bk-arena/shared build && pnpm --filter @bk-arena/database build && pnpm --filter @bk-arena/api build && pnpm --filter @bk-arena/web build",
+    "db:generate": "pnpm --filter @bk-arena/database db:generate",
+    "db:migrate": "pnpm --filter @bk-arena/database db:migrate",
+    "db:push": "pnpm --filter @bk-arena/database db:push",
+    "db:seed": "pnpm --filter @bk-arena/database db:seed",
+    "db:start-local": "powershell -ExecutionPolicy Bypass -File ./scripts/pg-local.ps1 start",
+    "db:stop-local": "powershell -ExecutionPolicy Bypass -File ./scripts/pg-local.ps1 stop",
+    "test": "pnpm --filter @bk-arena/api test && pnpm --filter @bk-arena/web test"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
+  }
+}
