@@ -1010,6 +1010,9 @@ export const UI_BUNDLES: Record<SupportedLocale, TranslationBundle> = {
   fr: FR_BUNDLE,
 };
 
+/** Alias for UI_BUNDLES — used by tests and consumers that import UI_COPY */
+export const UI_COPY = UI_BUNDLES;
+
 export function useTranslation() {
   const locale = useArenaStore((s) => s.locale);
   return {
