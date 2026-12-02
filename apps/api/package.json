@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "postbuild": "prisma migrate deploy --schema=../../packages/database/prisma/schema.prisma && tsx ../../packages/database/prisma/seed.ts",
     "dev": "node --watch --require ts-node/register src/main.ts",
     "start": "node dist/main.js",
     "test": "vitest run"
@@ -22,8 +23,10 @@
     "dotenv": "^16.4.7",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "prisma": "^6.5.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "tsx": "^4.19.3"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
