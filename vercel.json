@@ -1,8 +1,14 @@
 {
   "version": 2,
-  "buildCommand": "pnpm --filter @bk-arena/shared build && pnpm --filter @bk-arena/web build",
-  "outputDirectory": "apps/web/dist",
-  "installCommand": "pnpm install",
+  "builds": [
+    {
+      "src": "apps/web/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

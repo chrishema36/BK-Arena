@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "vercel-build": "cd ../.. && pnpm --filter @bk-arena/shared build && cd apps/web && tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
