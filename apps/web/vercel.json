@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "buildCommand": "cd ../.. && pnpm --filter @bk-arena/shared build && cd apps/web && pnpm build",
+  "outputDirectory": "dist",
+  "installCommand": "cd ../.. && pnpm install",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
