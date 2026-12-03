@@ -605,42 +605,58 @@ export function ArenaSeating3D() {
       <TierInstancedSeats items={seatsByKind.vip} kind="VIP" />
       <TierInstancedSeats items={seatsByKind.courtside} kind="COURTSIDE" />
 
-      {/* Hovered-seat floating label — compact pill, sits just above the seat */}
-      {hoveredSeatWorldPos && (
+      {/* Hovered-seat floating card — shows status, price, row/seat */}
+      {hoveredSeatWorldPos && hoveredSeat && (
         <Html
-          position={[
-            hoveredSeatWorldPos.x,
-            hoveredSeatWorldPos.y + 0.9,
-            hoveredSeatWorldPos.z,
-          ]}
+          position={[hoveredSeatWorldPos.x, hoveredSeatWorldPos.y + 1.4, hoveredSeatWorldPos.z]}
           center
-          distanceFactor={18}
+          distanceFactor={16}
           style={{ pointerEvents: 'none' }}
         >
-          <div
-            style={{
-              background: 'rgba(7,20,38,0.90)',
-              border: '1px solid rgba(233,185,75,0.75)',
-              borderRadius: '999px',
-              padding: '3px 10px',
-              whiteSpace: 'nowrap',
-              backdropFilter: 'blur(6px)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <span style={{ color: '#E9B94B', fontSize: '10px', fontWeight: 800, letterSpacing: '0.08em' }}>
-              {hoveredSeat!.section.code}
-            </span>
-            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>·</span>
-            <span style={{ color: '#fff', fontSize: '10px', fontWeight: 700 }}>
-              R{hoveredSeat!.rowLabel}-{hoveredSeat!.seat.seatNumber}
-            </span>
-            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>·</span>
-            <span style={{ color: '#93C5FD', fontSize: '10px', fontWeight: 700 }}>
-              {formatRWF(hoveredSeat!.seat.priceRwf)}
-            </span>
+          <div style={{
+            background: 'rgba(6,10,20,0.97)',
+            border: hoveredSeat.seat.status === 'AVAILABLE' ? '1px solid rgba(212,168,67,0.5)' : '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '12px',
+            padding: '8px 12px',
+            whiteSpace: 'nowrap',
+            backdropFilter: 'blur(12px)',
+            boxShadow: hoveredSeat.seat.status === 'AVAILABLE' ? '0 4px 20px rgba(212,168,67,0.15)' : '0 4px 16px rgba(0,0,0,0.4)',
+            minWidth: 140,
+          }}>
+            {/* Section + status row */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+              <span style={{ color: '#D4A843', fontSize: '10px', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                {hoveredSeat.section.code}
+              </span>
+              <span style={{
+                fontSize: '9px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
+                padding: '1px 6px', borderRadius: 999,
+                background: hoveredSeat.seat.status === 'AVAILABLE' ? 'rgba(212,168,67,0.15)' : hoveredSeat.seat.status === 'RESERVED' ? 'rgba(234,179,8,0.15)' : 'rgba(255,255,255,0.06)',
+                color: hoveredSeat.seat.status === 'AVAILABLE' ? '#D4A843' : hoveredSeat.seat.status === 'RESERVED' ? '#EAB308' : 'rgba(255,255,255,0.35)',
+                border: hoveredSeat.seat.status === 'AVAILABLE' ? '1px solid rgba(212,168,67,0.3)' : '1px solid rgba(255,255,255,0.08)',
+              }}>
+                {hoveredSeat.seat.status}
+              </span>
+            </div>
+            {/* Row + seat */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+              <span style={{ color: 'rgba(255,255,255,0.9)', fontSize: '12px', fontWeight: 700 }}>
+                Row {hoveredSeat.rowLabel} · Seat {hoveredSeat.seat.seatNumber}
+              </span>
+            </div>
+            {/* Price */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>{hoveredSeat.section.tier}</span>
+              <span style={{ color: hoveredSeat.seat.status === 'AVAILABLE' ? '#D4A843' : 'rgba(255,255,255,0.3)', fontSize: '11px', fontWeight: 800 }}>
+                {hoveredSeat.seat.status === 'AVAILABLE' ? formatRWF(hoveredSeat.seat.priceRwf) : '—'}
+              </span>
+            </div>
+            {/* Tap hint */}
+            {hoveredSeat.seat.status === 'AVAILABLE' && (
+              <div style={{ marginTop: 5, paddingTop: 5, borderTop: '1px solid rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.3)', fontSize: '9px', textAlign: 'center' }}>
+                Click to preview view from this seat
+              </div>
+            )}
           </div>
         </Html>
       )}

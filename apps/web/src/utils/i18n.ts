@@ -214,6 +214,39 @@ export interface TranslationBundle {
     visitHeading: string;
     demoNotice: string;
   };
+  chat: {
+    greeting: string;
+    whereToSit: string;
+    whichSide: string;
+    sectionsFound: string;  // use with .replace('{n}', count)
+    noSections: string;
+    changeTier: string;
+    changeSide: string;
+    anyySide: string;
+    anyySideHint: string;
+    seatsOpen: string;
+    from: string;
+    findBest: string;
+    findBestSub: string;
+    tickets: string;
+    maxPrice: string;
+    niceChoice: string;
+    tapToZoom: string;
+    online: string;
+    seatAssistant: string;
+    browse: string;
+    pickSeat: string;
+    back: string;
+    inBasket: string;
+    holding: string;
+    add: string;
+    sections: string;
+    seatStatus: { available: string; sold: string; reserved: string; blocked: string };
+    checkoutTitle: string;
+    checkoutMsg: string;
+    checkoutCta: string;
+    checkoutDone: string;
+  };
   spaces: Record<string, { name: string; tagline: string; description: string }>;
 }
 
@@ -445,6 +478,39 @@ const EN_BUNDLE: TranslationBundle = {
     visitHeading: 'Visit BK Arena',
     demoNotice:
       'Demo Experience · Provisional configurable seating & simulated payment adapters.',
+  },
+  chat: {
+    greeting: 'Hey! Welcome to BK Arena Kigali.',
+    whereToSit: 'Where would you like to sit?',
+    whichSide: 'Which side of the arena would you prefer?',
+    sectionsFound: `Found {n} sections for you. Tap one to zoom in:`,
+    noSections: 'No sections match those filters. Try adjusting the price or tier.',
+    changeTier: '← Change tier',
+    changeSide: '← Change side',
+    anyySide: 'Any side',
+    anyySideHint: 'Show all sections',
+    seatsOpen: 'seats open',
+    from: 'from',
+    findBest: 'Find the best seats for me',
+    findBestSub: 'We pick the ideal seats based on your budget',
+    tickets: 'Tickets',
+    maxPrice: 'Max price',
+    niceChoice: 'Nice choice!',
+    tapToZoom: 'Tap a section to zoom in.',
+    online: 'Seat assistant · online',
+    seatAssistant: 'BK Arena',
+    browse: 'Browse',
+    pickSeat: 'Pick a seat',
+    back: 'Back',
+    inBasket: 'In basket',
+    holding: 'Holding…',
+    add: 'Add',
+    sections: 'sections',
+    seatStatus: { available: 'Available', sold: 'Sold', reserved: 'Reserved', blocked: 'Unavailable' },
+    checkoutTitle: 'You\'re all set!',
+    checkoutMsg: 'Your seats are held for 10 minutes. Complete your order before time runs out.',
+    checkoutCta: 'Go to checkout',
+    checkoutDone: 'Done',
   },
   spaces: {},
 };
@@ -724,6 +790,39 @@ const RW_BUNDLE: TranslationBundle = {
       description: 'Inzira zo hasi n’izo hejuru zirimo imiryango 101–122 & 201–222 n’amashami 13 y’amafunguro.',
     },
   },
+  chat: {
+    greeting: "Muraho! Murakaza neza kuri BK Arena Kigali.",
+    whereToSit: "Mushaka kwicara he?",
+    whichSide: "Muhitamo uruhande rw'arena?",
+    sectionsFound: "Twabonetse ibice {n}. Kanda ku gice:",
+    noSections: "Nta bice bihuye. Gerageza guhindura igiciro.",
+    changeTier: "Hindura icyiciro",
+    changeSide: "Hindura uruhande",
+    anyySide: "Uruhande urwo ari rwo rwose",
+    anyySideHint: "Erekana ibice byose",
+    seatsOpen: "intebe ziraboneka",
+    from: "guhera kuri",
+    findBest: "Nshakire intebe nziza",
+    findBestSub: "Tuzakuhitiramo intebe zifite igiciro kihuye",
+    tickets: "Amatike",
+    maxPrice: "Igiciro ntarengwa",
+    niceChoice: "Hitamo neza!",
+    tapToZoom: "Kanda ku gice ukinjire.",
+    online: "Umufasha w'intebe - arahari",
+    seatAssistant: "BK Arena",
+    browse: "Reba",
+    pickSeat: "Hitamo intebe",
+    back: "Subira",
+    inBasket: "Iri mu gikapu",
+    holding: "Turabika...",
+    add: "Shyiramo",
+    sections: "ibice",
+    seatStatus: { available: "Irahari", sold: "Yaguzwe", reserved: "Ibitse", blocked: "Ntirahari" },
+    checkoutTitle: "Byarangiye!",
+    checkoutMsg: "Intebe zawe zibitswe iminota 10. Rangiza itumiza mbere y'igihe kirangira.",
+    checkoutCta: "Jya kwishyura",
+    checkoutDone: "Rangira",
+  },
 };
 
 const FR_BUNDLE: TranslationBundle = {
@@ -1001,6 +1100,39 @@ const FR_BUNDLE: TranslationBundle = {
       tagline: 'Circulation 360° & Portails',
       description: 'Coursives inférieure et supérieure desservant les blocs 101–122, 201–222 et 13 points restauration.',
     },
+  },
+  chat: {
+    greeting: "Bienvenue a BK Arena Kigali !",
+    whereToSit: "Ou souhaitez-vous vous asseoir ?",
+    whichSide: "Quel cote de l'arene preferez-vous ?",
+    sectionsFound: "Nous avons trouve {n} sections. Appuyez pour zoomer :",
+    noSections: "Aucune section ne correspond. Ajustez le prix ou la categorie.",
+    changeTier: "Changer de categorie",
+    changeSide: "Changer de cote",
+    anyySide: "Peu importe le cote",
+    anyySideHint: "Afficher toutes les sections",
+    seatsOpen: "places disponibles",
+    from: "a partir de",
+    findBest: "Trouvez les meilleures places",
+    findBestSub: "Nous choisissons selon votre budget",
+    tickets: "Billets",
+    maxPrice: "Prix maximum",
+    niceChoice: "Excellent choix !",
+    tapToZoom: "Appuyez sur une section pour zoomer.",
+    online: "Assistant sieges en ligne",
+    seatAssistant: "BK Arena",
+    browse: "Parcourir",
+    pickSeat: "Choisir un siege",
+    back: "Retour",
+    inBasket: "Dans le panier",
+    holding: "Reservation...",
+    add: "Ajouter",
+    sections: "sections",
+    seatStatus: { available: "Disponible", sold: "Vendu", reserved: "Reserve", blocked: "Indisponible" },
+    checkoutTitle: "Tout est pret !",
+    checkoutMsg: "Vos places sont reservees pendant 10 minutes. Finalisez votre commande.",
+    checkoutCta: "Passer a la caisse",
+    checkoutDone: "Terminer",
   },
 };
 
