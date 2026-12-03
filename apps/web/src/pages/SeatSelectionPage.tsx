@@ -379,10 +379,10 @@ export function SeatSelectionPage() {
   const currentStep = cameraStage === 'SEAT_MAP_OVERHEAD' ? 1 : 2;
 
   return (
-    <div className="relative z-20 pointer-events-none min-h-[100dvh] flex flex-col justify-between pt-16 sm:pt-20 pb-3 sm:pb-5 px-3 sm:px-6 max-w-[1440px] mx-auto">
-      {/* Top Luxury Action Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+    <div className="relative z-20 pointer-events-none min-h-[100dvh] flex flex-col justify-between pt-14 sm:pt-18 pb-3 sm:pb-4 px-3 sm:px-5 max-w-[1440px] mx-auto">
+      {/* Top Action Strip — slim, modern, Halden-style */}
+      <div className="flex items-center justify-between gap-2 pointer-events-auto">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -397,9 +397,9 @@ export function SeatSelectionPage() {
                 navigate(`/events/${slug}`);
               }
             }}
-            className="glass-pill px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold text-white flex items-center gap-1.5 hover:border-[#E9B94B]/70 transition shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/8 border border-white/12 text-[11px] font-bold text-white hover:bg-white/14 transition shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#E9B94B]" />
+            <ArrowLeft className="w-3 h-3 text-[#E9B94B]" />
             <span>
               {cameraStage === 'SEAT_VIEW'
                 ? t.ticketing.backToSection
@@ -410,49 +410,47 @@ export function SeatSelectionPage() {
           </button>
 
           {seatMap && (
-            <div className="hidden md:flex items-center gap-2 glass-pill px-3.5 py-2 rounded-full text-xs">
-              <span className="font-extrabold text-[#E9B94B]">{seatMap.event.layoutType}</span>
-              <span className="text-slate-500">·</span>
-              <span className="font-semibold text-white truncate max-w-[240px]">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/6 border border-white/10 text-[11px]">
+              <span className="font-extrabold text-[#E9B94B] tracking-widest uppercase text-[10px]">{seatMap.event.layoutType}</span>
+              <span className="text-white/20">·</span>
+              <span className="font-semibold text-white/80 truncate max-w-[260px]">
                 {seatMap.event.title.replace(/\s*\(Demonstration Event\)/i, '')}
               </span>
             </div>
           )}
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
-          {/* Quick Multi-Seat Pick Toggle */}
+        {/* Right Controls — icon-first, minimal */}
+        <div className="flex items-center gap-1.5 flex-wrap justify-end">
           {!use2DMapFallback && cameraStage !== 'SEAT_VIEW' && (
             <button
               type="button"
               onClick={() => setQuickMultiSelect(!quickMultiSelect)}
-              title="Toggle between View From Seat on click vs Quick Multi-Seat Selection"
-              className={`glass-pill px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition ${
+              title="Multi-Pick"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition ${
                 quickMultiSelect
-                  ? 'border-[#38BDF8] bg-[#1457A6]/60 text-white shadow-glow'
-                  : 'text-slate-200 hover:border-white/30'
+                  ? 'border-[#38BDF8]/60 bg-[#1457A6]/50 text-white'
+                  : 'border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 text-[#E9B94B]" />
-              <span>{quickMultiSelect ? 'Multi-Pick ON' : 'Multi-Pick'}</span>
+              <Layers className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{quickMultiSelect ? 'Multi-Pick ON' : 'Multi-Pick'}</span>
             </button>
           )}
 
-          {/* Tier Studio Colors vs Availability Heatmap Toggle */}
           {!use2DMapFallback && (
             <button
               type="button"
               onClick={() => setShowAvailabilityOverlay(!showAvailabilityOverlay)}
-              title="Switch between Studio Arena Colors and Availability Heatmap"
-              className={`glass-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition ${
-                showAvailabilityOverlay ? 'border-emerald-400/70 text-emerald-300' : 'text-slate-200'
+              title="Toggle colors"
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition ${
+                showAvailabilityOverlay
+                  ? 'border-emerald-400/50 bg-emerald-900/30 text-emerald-300'
+                  : 'border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Palette className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span className="hidden sm:inline">
-                {showAvailabilityOverlay ? 'Availability' : 'Studio'}
-              </span>
+              <Palette className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{showAvailabilityOverlay ? 'Availability' : 'Studio'}</span>
             </button>
           )}
 
@@ -460,19 +458,14 @@ export function SeatSelectionPage() {
             <button
               type="button"
               onClick={() => setPlayCourtAnimation(!playCourtAnimation)}
-              className="glass-pill px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-white/10 bg-white/5 text-[11px] font-semibold text-white/70 hover:text-white hover:bg-white/10 transition"
             >
               {playCourtAnimation ? (
-                <>
-                  <Pause className="w-3.5 h-3.5 text-[#E9B94B]" />
-                  <span className="hidden sm:inline">{t.explore.pausePlay}</span>
-                </>
+                <Pause className="w-3.5 h-3.5" />
               ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="hidden sm:inline">{t.explore.playSequence}</span>
-                </>
+                <Play className="w-3.5 h-3.5 text-emerald-400" />
               )}
+              <span className="hidden sm:inline">{playCourtAnimation ? t.explore.pausePlay : t.explore.playSequence}</span>
             </button>
           )}
 
@@ -484,28 +477,26 @@ export function SeatSelectionPage() {
               setRowDrawerOpen(false);
               setCameraStage('SEAT_MAP_OVERHEAD');
             }}
-            className="glass-pill px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold text-white flex items-center gap-1.5"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/10 bg-white/5 text-[11px] font-semibold text-white/60 hover:text-white hover:bg-white/10 transition"
             title={t.ticketing.resetCamera}
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <RotateCcw className="w-3.5 h-3.5" />
             <span className="hidden md:inline">{t.ticketing.resetCamera}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setUse2DMapFallback(!use2DMapFallback)}
-            className={`glass-pill px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold flex items-center gap-1.5 ${
-              use2DMapFallback ? 'border-[#E9B94B] text-[#E9B94B]' : 'text-white'
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-bold transition ${
+              use2DMapFallback
+                ? 'border-[#E9B94B]/60 text-[#E9B94B] bg-[#E9B94B]/10'
+                : 'border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
             }`}
           >
             {use2DMapFallback ? (
-              <>
-                <MapIcon className="w-3.5 h-3.5" /> <span>{t.ticketing.view3d}</span>
-              </>
+              <><MapIcon className="w-3.5 h-3.5" /> <span>{t.ticketing.view3d}</span></>
             ) : (
-              <>
-                <Grid2x2 className="w-3.5 h-3.5" /> <span>{t.ticketing.view2d}</span>
-              </>
+              <><Grid2x2 className="w-3.5 h-3.5" /> <span>{t.ticketing.view2d}</span></>
             )}
           </button>
         </div>
@@ -695,228 +686,147 @@ export function SeatSelectionPage() {
           </div>
         )}
 
-        {/* Primary Floating Bottom Dock */}
-        <div className="pointer-events-auto w-full max-w-4xl glass-panel rounded-3xl px-3.5 py-3 sm:px-5 sm:py-3.5 shadow-2xl border-white/15">
+        {/* Primary Floating Bottom Dock — slim modern bar */}
+        <div className="pointer-events-auto w-full max-w-5xl rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xl"
+          style={{ background: 'rgba(5,10,20,0.88)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(20px)' }}>
           {seatViewTarget ? (
-            /* STAGE 3: FIRST-PERSON SEAT VIEW DOCK */
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            /* STAGE 3: SEAT VIEW — compact horizontal bar */
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-1 h-10 rounded-full bg-[#E9B94B] shrink-0" />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#E9B94B]">
-                    <span>{seatViewTarget.section.tier}</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-[#38BDF8] truncate">{seatViewTarget.section.gateLabel}</span>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#E9B94B]/80">
+                    {seatViewTarget.section.tier} · {seatViewTarget.section.gateLabel}
                   </div>
-                  <h2 className="text-base sm:text-lg font-extrabold text-white truncate">
-                    {seatViewTarget.section.name} · Row {seatViewTarget.rowLabel} · Seat{' '}
-                    {seatViewTarget.seat.seatNumber}
-                  </h2>
-                </div>
-
-                {/* Prev / Next Seat in Row (Compare POV without leaving first-person!) */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => stepSeatInView(-1)}
-                    className="glass-pill px-2.5 py-1.5 rounded-full text-[11px] font-bold text-slate-200 hover:text-white flex items-center gap-1"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Prev Seat</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepSeatInView(1)}
-                    className="glass-pill px-2.5 py-1.5 rounded-full text-[11px] font-bold text-slate-200 hover:text-white flex items-center gap-1"
-                  >
-                    <span className="hidden sm:inline">Next Seat</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="text-sm font-extrabold text-white truncate">
+                    {seatViewTarget.section.name} · Row {seatViewTarget.rowLabel} · Seat {seatViewTarget.seat.seatNumber}
+                  </div>
                 </div>
               </div>
 
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-2 border-t border-white/10">
-                {/* Ticket Categories */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <div className="flex items-center gap-2 shrink-0">
+                <button type="button" onClick={() => stepSeatInView(-1)}
+                  className="w-8 h-8 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button type="button" onClick={() => stepSeatInView(1)}
+                  className="w-8 h-8 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+
+                <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto">
                   {seatMap?.ticketCategories.map((tc) => (
-                    <button
-                      key={tc.id}
-                      type="button"
-                      onClick={() => setSelectedCategoryId(tc.id)}
-                      className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border transition shrink-0 ${
+                    <button key={tc.id} type="button" onClick={() => setSelectedCategoryId(tc.id)}
+                      className={`px-3 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap border transition ${
                         selectedCategoryId === tc.id
-                          ? 'bg-[#1457A6] border-[#38BDF8] text-white shadow-glow'
-                          : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
-                      }`}
-                    >
+                          ? 'bg-[#1457A6] border-[#38BDF8]/60 text-white'
+                          : 'bg-white/5 border-white/10 text-white/50 hover:bg-white/10 hover:text-white'
+                      }`}>
                       {tc.name}
                     </button>
                   ))}
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0 justify-between md:justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSeatViewTarget(null);
-                      setCameraStage('SECTION_ZOOM');
-                    }}
-                    className="px-3.5 py-2.5 rounded-full border border-white/15 text-xs font-semibold text-slate-200 hover:text-white whitespace-nowrap"
-                  >
-                    {t.ticketing.pickAnother}
-                  </button>
+                <button type="button" onClick={() => { setSeatViewTarget(null); setCameraStage('SECTION_ZOOM'); }}
+                  className="px-3 py-1.5 rounded-full border border-white/10 text-[11px] font-semibold text-white/60 hover:text-white hover:bg-white/8 transition whitespace-nowrap">
+                  {t.ticketing.pickAnother}
+                </button>
 
-                  <button
-                    type="button"
-                    disabled={reserving}
-                    onClick={handleAddCurrentSeatToBasket}
-                    className="px-4 sm:px-5 py-2.5 rounded-full bg-[#E9B94B] hover:bg-[#f2c866] disabled:opacity-50 text-[#071426] text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-gold transition whitespace-nowrap"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    {reserving
-                      ? t.ticketing.holdingSeat
-                      : basket.some((b) => b.seatId === seatViewTarget.seat.id)
-                      ? t.ticketing.inBasketView
-                      : `${t.ticketing.addToBasket} · ${formatRWF(computedSeatPriceRwf)}`}
-                  </button>
+                <button type="button" disabled={reserving} onClick={handleAddCurrentSeatToBasket}
+                  className="px-4 py-2 rounded-full bg-[#E9B94B] hover:bg-[#f2c866] disabled:opacity-50 text-[#071426] text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5 shadow-lg transition whitespace-nowrap">
+                  <Check className="w-3.5 h-3.5" />
+                  {reserving
+                    ? t.ticketing.holdingSeat
+                    : basket.some((b) => b.seatId === seatViewTarget.seat.id)
+                    ? t.ticketing.inBasketView
+                    : `${t.ticketing.addToBasket} · ${formatRWF(computedSeatPriceRwf)}`}
+                </button>
 
-                  {basket.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setBasketOpen(true)}
-                      className="px-3.5 py-2.5 rounded-full bg-[#1457A6] hover:bg-[#1968C4] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5 text-[#E9B94B]" />
-                      <span>({basket.length})</span>
-                    </button>
-                  )}
-                </div>
+                {basket.length > 0 && (
+                  <button type="button" onClick={() => setBasketOpen(true)}
+                    className="w-8 h-8 rounded-full bg-[#1457A6] hover:bg-[#1968C4] text-white flex items-center justify-center relative">
+                    <ShoppingBag className="w-4 h-4" />
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E9B94B] text-[#071426] text-[9px] font-extrabold flex items-center justify-center">
+                      {basket.length}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           ) : selectedSection && cameraStage === 'SECTION_ZOOM' ? (
-            /* STAGE 2: SECTION ZOOM DOCK */
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            /* STAGE 2: SECTION ZOOM — single row with section info + seat grid toggle */
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-1 h-10 rounded-full bg-[#38BDF8] shrink-0" />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-[#E9B94B]">
-                    <span>{selectedSection.tier}</span>
-                    <span className="text-slate-600">·</span>
-                    <span className="text-[#38BDF8] truncate">{selectedSection.gateLabel}</span>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-[#E9B94B]/80">
+                    {selectedSection.tier} · {selectedSection.gateLabel}
                   </div>
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <h2 className="text-base sm:text-lg font-extrabold text-white">
-                      {selectedSection.name}
-                    </h2>
-                    <span className="text-xs text-slate-300">
-                      {selectedSection.availableSeats} {t.events.seatsOpen} ·{' '}
-                      <strong className="text-[#E9B94B]">
-                        {t.home.fromLabel} {formatRWF(selectedSection.minPriceRwf)}
-                      </strong>
-                    </span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-extrabold text-white">{selectedSection.name}</span>
+                    <span className="text-[11px] text-white/50">{selectedSection.availableSeats} open · <span className="text-[#E9B94B]">{formatRWF(selectedSection.minPriceRwf)}+</span></span>
                   </div>
-                </div>
-
-                {/* Prev / Next Section + Row Matrix Drawer Toggle */}
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => stepSectionByOffset(-1)}
-                    className="glass-pill w-8 h-8 rounded-full flex items-center justify-center text-white hover:border-[#38BDF8]"
-                    title="Previous Section"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepSectionByOffset(1)}
-                    className="glass-pill w-8 h-8 rounded-full flex items-center justify-center text-white hover:border-[#38BDF8]"
-                    title="Next Section"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRowDrawerOpen(!rowDrawerOpen)}
-                    className={`glass-pill px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${
-                      rowDrawerOpen ? 'border-[#E9B94B] text-[#E9B94B]' : 'text-white'
-                    }`}
-                  >
-                    <Grid2x2 className="w-3.5 h-3.5" />
-                    <span>Seat Grid</span>
-                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
-                <span className="text-slate-300">
-                  {quickMultiSelect
-                    ? 'Quick Multi-Pick ON: Click seats to hold/release multiple tickets directly.'
-                    : 'Click any sculpted 3D chair to preview View From Seat, or turn on Multi-Pick.'}
+              <div className="flex items-center gap-2 shrink-0">
+                <button type="button" onClick={() => stepSectionByOffset(-1)}
+                  className="w-8 h-8 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button type="button" onClick={() => stepSectionByOffset(1)}
+                  className="w-8 h-8 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button type="button" onClick={() => setRowDrawerOpen(!rowDrawerOpen)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-bold transition ${
+                    rowDrawerOpen ? 'border-[#E9B94B]/60 text-[#E9B94B] bg-[#E9B94B]/10' : 'border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                  }`}>
+                  <Grid2x2 className="w-3.5 h-3.5" /> Seat Grid
+                </button>
+                {basket.length > 0 && (
+                  <button type="button" onClick={() => setBasketOpen(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#E9B94B] text-[#071426] text-xs font-extrabold shadow-lg">
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>Checkout ({basket.length}) · {formatRWF(basketSubtotal)}</span>
+                  </button>
+                )}
+                <span className="hidden md:inline text-[10px] text-white/30 max-w-[180px] leading-tight">
+                  {quickMultiSelect ? 'Click seats to hold multiple' : 'Click a seat to preview view'}
                 </span>
-
-                <div className="flex items-center gap-2 ml-auto">
-                  {basket.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setBasketOpen(true)}
-                      className="px-4 py-2 rounded-full bg-[#E9B94B] text-[#071426] text-xs font-extrabold flex items-center gap-1.5 shadow-gold"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>
-                        Checkout ({basket.length}) · {formatRWF(basketSubtotal)}
-                      </span>
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           ) : (
-            /* STAGE 1: ARCHITECTURAL OVERHEAD BOWL DOCK */
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider">
-                  <span className={currentStep === 1 ? 'text-[#E9B94B]' : 'text-slate-400'}>
-                    {t.ticketing.stepSection}
-                  </span>
-                  <span className="text-slate-600">·</span>
-                  <span className={currentStep === 2 ? 'text-[#E9B94B]' : 'text-slate-400'}>
-                    {t.ticketing.stepSeat}
-                  </span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-400">{t.ticketing.stepCheckout}</span>
+            /* STAGE 1: OVERHEAD — step pills + filter button, all in one slim row */
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest">
+                  <span className={currentStep === 1 ? 'text-[#E9B94B]' : 'text-white/25'}>{t.ticketing.stepSection}</span>
+                  <span className="text-white/15">·</span>
+                  <span className={currentStep === 2 ? 'text-[#E9B94B]' : 'text-white/25'}>{t.ticketing.stepSeat}</span>
+                  <span className="text-white/15">·</span>
+                  <span className="text-white/25">{t.ticketing.stepCheckout}</span>
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFiltersOpen(!filtersOpen)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border flex items-center gap-1.5 transition ${
-                      filtersOpen
-                        ? 'bg-[#1457A6] border-[#38BDF8] text-white'
-                        : 'bg-white/5 border-white/15 text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#E9B94B]" />
-                    <span>Filters &amp; Best Available</span>
+                  <button type="button" onClick={() => setFiltersOpen(!filtersOpen)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
+                      filtersOpen ? 'bg-[#1457A6]/60 border-[#38BDF8]/60 text-white' : 'border-white/10 bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                    }`}>
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Filters &amp; Best Available</span>
                   </button>
-
                   {basket.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setBasketOpen(true)}
-                      className="px-3.5 py-1.5 rounded-full bg-[#E9B94B] text-[#071426] text-[11px] font-extrabold flex items-center gap-1.5"
-                    >
+                    <button type="button" onClick={() => setBasketOpen(true)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E9B94B] text-[#071426] text-[11px] font-extrabold">
                       <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>
-                        {basket.length} · {formatRWF(basketSubtotal)}
-                      </span>
+                      {basket.length} · {formatRWF(basketSubtotal)}
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Tier Quick-Filter Pills + Quick Section Chips */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 pt-1 border-t border-white/10">
+              {/* Tier pills + section chips — single scrollable row */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {[
                   { k: 'ANY', label: t.ticketing.areaAny },
                   { k: 'COURTSIDE', label: t.ticketing.areaCourtside },
@@ -925,33 +835,20 @@ export function SeatSelectionPage() {
                   { k: 'UPPER', label: t.ticketing.areaUpper },
                   { k: 'FLOOR', label: t.ticketing.areaFloor },
                 ].map((opt) => (
-                  <button
-                    key={opt.k}
-                    type="button"
-                    onClick={() => setFilters({ filterTier: opt.k })}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition shrink-0 ${
+                  <button key={opt.k} type="button" onClick={() => setFilters({ filterTier: opt.k })}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border transition shrink-0 ${
                       filterTier === opt.k
-                        ? 'bg-[#1457A6] text-white shadow-glow'
-                        : 'bg-white/5 text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
+                        ? 'bg-[#1457A6] border-[#38BDF8]/60 text-white'
+                        : 'bg-white/5 border-white/8 text-white/50 hover:bg-white/10 hover:text-white'
+                    }`}>
                     {opt.label}
                   </button>
                 ))}
-
-                <span className="text-slate-600 px-1 shrink-0">|</span>
-
-                {/* Direct Jump Chips for Popular Sections */}
+                <span className="text-white/15 px-1 shrink-0">|</span>
                 {filteredSections.slice(0, 6).map((sec) => (
-                  <button
-                    key={sec.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSectionId(sec.id);
-                      setCameraStage('SECTION_ZOOM');
-                    }}
-                    className="px-2.5 py-1.5 rounded-full bg-white/5 hover:bg-[#1457A6]/40 border border-white/10 text-[10px] font-semibold text-slate-200 whitespace-nowrap shrink-0"
-                  >
+                  <button key={sec.id} type="button"
+                    onClick={() => { setSelectedSectionId(sec.id); setCameraStage('SECTION_ZOOM'); }}
+                    className="px-2.5 py-1.5 rounded-full bg-white/4 hover:bg-[#1457A6]/40 border border-white/8 text-[10px] font-semibold text-white/40 hover:text-white whitespace-nowrap shrink-0 transition">
                     {sec.code} · {formatRWF(sec.minPriceRwf)}
                   </button>
                 ))}
@@ -960,8 +857,8 @@ export function SeatSelectionPage() {
           )}
         </div>
 
-        {/* Minimal Unobtrusive Legend Pill */}
-        <div className="pointer-events-auto hidden sm:flex items-center gap-3 text-[10px] text-slate-400">
+        {/* Minimal legend pill */}
+        <div className="pointer-events-auto hidden sm:flex items-center gap-3 text-[10px] text-white/30">
           {showAvailabilityOverlay ? (
             <>
               <span className="flex items-center gap-1">

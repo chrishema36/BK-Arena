@@ -125,12 +125,14 @@ export function CameraRig() {
       isTransitioning.current = true;
     } else if (cameraStage === 'SEAT_MAP_OVERHEAD') {
       if (isPortrait) {
-        targetCamPos.current.set(0, 92, 0);
-        targetLookAt.current.set(0, 0, 0);
+        // Mobile: slightly angled perspective overhead — shows depth and bowl shape
+        targetCamPos.current.set(0, 72, 28);
+        targetLookAt.current.set(0, 0, -4);
       } else {
-        // True architectural top-down — perfectly flat, centered oval bowl
-        targetCamPos.current.set(0, 78, 0);
-        targetLookAt.current.set(0, 0, 0);
+        // Desktop: cinematic angled top-down — like Halden/real arena ticketing sites
+        // Not dead-flat: ~65° pitch so bowl depth, rows, and tiers all read clearly
+        targetCamPos.current.set(0, 68, 32);
+        targetLookAt.current.set(0, 0, -6);
       }
       isTransitioning.current = true;
     } else if (cameraStage === 'SECTION_ZOOM' && selectedSection) {
@@ -252,7 +254,7 @@ export function CameraRig() {
       dampingFactor={0.08}
       minDistance={3}
       maxDistance={165}
-      maxPolarAngle={cameraStage === 'SEAT_MAP_OVERHEAD' ? 0.04 : Math.PI * 0.48}
+      maxPolarAngle={cameraStage === 'SEAT_MAP_OVERHEAD' ? Math.PI * 0.38 : Math.PI * 0.48}
       enableRotate={cameraStage !== 'SEAT_MAP_OVERHEAD'}
     />
   );
