@@ -53,10 +53,11 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const { basket, reservationId, activeEvent, setBasket, pushToast } = useArenaStore();
   const { t } = useTranslation();
+  const { checkoutFormData } = useArenaStore();
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('+250788');
+  const [fullName, setFullName] = useState(checkoutFormData.name || '');
+  const [email, setEmail] = useState(checkoutFormData.email || '');
+  const [phone, setPhone] = useState(checkoutFormData.phone || '+250');
   const [country, setCountry] = useState('Rwanda');
   const [provider, setProvider] = useState<PaymentMethodProvider>('MTN_MOMO_DEMO');
   const [promoCode, setPromoCode] = useState('');

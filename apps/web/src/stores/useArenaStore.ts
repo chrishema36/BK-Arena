@@ -24,6 +24,47 @@ export interface ToastMessage {
   detail?: string;
 }
 
+/* ── Chat system ── */
+export type ChatStep =
+  | 'IDLE'
+  | 'TIER_SELECT'
+  | 'SIDE_SELECT'
+  | 'SECTION_SELECT'
+  | 'SECTION_CHOSEN'    // section selected (either path), offering seat browse or best-available
+  | 'SEAT_BROWSE'       // user browsing seats in 3D
+  | 'SEAT_CHOSEN'       // seat selected, showing seat card
+  | 'COLLECT_NAME'
+  | 'COLLECT_EMAIL'
+  | 'COLLECT_PHONE'
+  | 'SUMMARY'
+  | 'CONFIRMED';
+
+export type ChatMsgFrom = 'arena' | 'user';
+export type ChatMsgKind =
+  | 'text'       // plain text bubble
+  | 'chips'      // arena message with tappable choice chips
+  | 'typing'     // transient typing indicator
+  | 'section'    // section info card
+  | 'seat'       // seat info card
+  | 'summary';   // booking summary before confirm
+
+export interface ChatMessage {
+  id: string;
+  from: ChatMsgFrom;
+  kind: ChatMsgKind;
+  text?: string;
+  chips?: Array<{ key: string; label: string; sub?: string; value?: string; gold?: boolean }>;
+  sectionId?: string;
+  seatData?: { rowLabel: string; seatNumber: number; priceRwf: number; tier: string; sectionName: string; gateLabel: string };
+  summaryData?: { name: string; email: string; phone: string; sectionName: string; rowLabel: string; seatNumber: number; tier: string; priceRwf: number; ticketCount: number };
+}
+
+export interface CheckoutFormData {
+  name: string;
+  email: string;
+  phone: string;
+}
+
 interface ArenaState {
   preloaderDone: boolean;
   soundEnabled: boolean;
@@ -81,6 +122,12 @@ interface ArenaState {
   cursorLabel: string | null;
   toasts: ToastMessage[];
 
+  // Chat
+  chatMessages: ChatMessage[];
+  chatStep: ChatStep;
+  chatOpen: boolean;
+  checkoutFormData: CheckoutFormData;
+
   // Actions
   setPreloaderDone: (done: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
@@ -117,6 +164,12 @@ interface ArenaState {
   setCursorLabel: (label: string | null) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   removeToast: (id: string) => void;
+  // Chat actions
+  pushChatMsg: (msg: Omit<ChatMessage, 'id'>) => void;
+  setChatStep: (step: ChatStep) => void;
+  setChatOpen: (open: boolean) => void;
+  resetChat: () => void;
+  setCheckoutFormData: (data: Partial<CheckoutFormData>) => void;
 }
 
 const detectInitialLowPerf = () => {
@@ -188,6 +241,11 @@ export const useArenaStore = create<ArenaState>((set) => ({
   cursorLabel: null,
   toasts: [],
 
+  chatMessages: [],
+  chatStep: 'IDLE',
+  chatOpen: false,
+  checkoutFormData: { name: '', email: '', phone: '+250' },
+
   setPreloaderDone: (preloaderDone) => {
     try { sessionStorage.setItem('bk_arena_entered', preloaderDone ? '1' : '0'); } catch {}
     set({ preloaderDone });
@@ -229,4 +287,11 @@ export const useArenaStore = create<ArenaState>((set) => ({
     }, 4500);
   },
   removeToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  pushChatMsg: (msg) => set((s) => ({
+    chatMessages: [...s.chatMessages.filter((m) => m.kind !== 'typing'), { ...msg, id: Math.random().toString(36).slice(2) }],
+  })),
+  setChatStep: (chatStep) => set({ chatStep }),
+  setChatOpen: (chatOpen) => set({ chatOpen }),
+  resetChat: () => set({ chatMessages: [], chatStep: 'IDLE', chatOpen: false }),
+  setCheckoutFormData: (data) => set((s) => ({ checkoutFormData: { ...s.checkoutFormData, ...data } })),
 }));
