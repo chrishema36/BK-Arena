@@ -214,7 +214,9 @@ function TierInstancedSeats({
         // Alternate block color by seat position + row offset (creates diagonal waves)
         const blockCol = Math.floor(seatIdx / blockSize);
         const blockRow = Math.floor(rowIdx / blockSize);
-        const colorIdx = (blockCol + blockRow) % 2 === 0 ? 0 : 3; // teal=0, gold=3
+        // Ensure colorIdx stays within palette bounds
+        const rawColorIdx = (blockCol + blockRow) % 2 === 0 ? 0 : 3;
+        const colorIdx = Math.min(rawColorIdx, palette.length - 1);
 
         if (isSectionHovered && cameraStage === 'SEAT_MAP_OVERHEAD') {
           tmp.copy(palette[colorIdx]).lerp(new THREE.Color('#FFFFFF'), 0.22);
@@ -538,12 +540,9 @@ export function ArenaSeating3D() {
     const out: WorldSeatItem[] = [];
     for (const sec of sections) {
       const secOK = sectionMatches(sec);
-      // Remap rectangular grid positions to circular bowl — skip floor/courtside (they stay center)
-      const isFloorTier = sec.tier === 'FLOOR' || sec.tier === 'COURTSIDE';
-      const remapped = isFloorTier ? null : remapSectionToCircularBowl(sec);
-      const effSec = remapped
-        ? { ...sec, posX: remapped.posX, posZ: remapped.posZ, rotationY: remapped.rotationY }
-        : sec;
+      // Circular remapping DISABLED temporarily — need to remap section objects themselves,
+      // not just seats, to keep OverheadSectionPad and TierCallout positions in sync
+      const effSec = sec;
 
       for (const row of sec.rows) {
         for (const seat of row.seats) {
@@ -556,11 +555,12 @@ export function ArenaSeating3D() {
             rotY: effSec.rotationY,
             inBasket: basketSet.has(seat.id),
             matchesFilter: secOK && seat.priceRwf <= filterMaxPriceRwf,
-            geoKind: geoKindForTier(sec.tier),
+            geoKind: geoKindForTier(effSec.tier),
           });
         }
       }
     }
+    console.log('[ArenaSeating3D] worldSeats generated:', out.length, 'seats');
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -581,6 +581,7 @@ export function ArenaSeating3D() {
       else if (s.geoKind === 'COURTSIDE') courtside.push(s);
       else bowl.push(s);
     }
+    console.log('[ArenaSeating3D] seatsByKind:', { bowl: bowl.length, vip: vip.length, courtside: courtside.length });
     return { bowl, vip, courtside };
   }, [worldSeats]);
 
@@ -644,16 +645,11 @@ export function ArenaSeating3D() {
         </Html>
       )}
 
-      {/* OVERHEAD: large clickable section pads with glow rails — apply circular remapping */}
+      {/* OVERHEAD: large clickable section pads with glow rails */}
       {cameraStage === 'SEAT_MAP_OVERHEAD' &&
-        sections.map((sec) => {
-          const isFloorTier = sec.tier === 'FLOOR' || sec.tier === 'COURTSIDE';
-          const remapped = isFloorTier ? null : remapSectionToCircularBowl(sec);
-          const effSec = remapped
-            ? { ...sec, posX: remapped.posX, posZ: remapped.posZ, rotationY: remapped.rotationY }
-            : sec;
-          return <OverheadSectionPad key={sec.id} sec={effSec} matches={sectionMatches(sec)} />;
-        })}
+        sections.map((sec) => (
+          <OverheadSectionPad key={sec.id} sec={sec} matches={sectionMatches(sec)} />
+        ))}
 
       {/* OVERHEAD: minimal floating tier callouts (video-style) */}
       {cameraStage === 'SEAT_MAP_OVERHEAD' && (

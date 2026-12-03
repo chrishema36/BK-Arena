@@ -71,7 +71,7 @@ const DEMO_STAFF = [
 ];
 
 export function AdminPage() {
-  const { setCameraStage, pushToast, setSponsors, setSiteContent } = useArenaStore();
+  const { setCameraStage, pushToast, setSponsors, setSiteContent, setCurrentUser } = useArenaStore();
   const { t } = useTranslation();
 
   const [user, setUser] = useState<any | null>(null);
@@ -167,11 +167,12 @@ export function AdminPage() {
             setAuthToken(null);
           } else {
             setUser(u);
+            setCurrentUser(u);
             const firstAllowed = ROLE_ALLOWED_TABS[u.role]?.[0] || 'overview';
             setTab(firstAllowed);
           }
         })
-        .catch(() => setAuthToken(null));
+        .catch(() => { setAuthToken(null); setCurrentUser(null); });
     }
   }, [setCameraStage]);
 
@@ -234,6 +235,7 @@ export function AdminPage() {
       }
       setAuthToken(res.accessToken);
       setUser(res.user);
+      setCurrentUser(res.user);
       const firstAllowed = ROLE_ALLOWED_TABS[res.user.role]?.[0] || 'overview';
       setTab(firstAllowed);
       pushToast({ type: 'success', title: `Signed in: ${res.user.roleName}` });
@@ -252,6 +254,7 @@ export function AdminPage() {
   const handleLogout = () => {
     setAuthToken(null);
     setUser(null);
+    setCurrentUser(null);
     setOverview(null);
   };
 

@@ -61,6 +61,9 @@ interface ArenaState {
   hoveredSeat: { section: SeatingSectionNode; rowLabel: string; seat: SeatNode } | null;
   seatViewTarget: { section: SeatingSectionNode; rowLabel: string; seat: SeatNode } | null;
 
+  // Auth
+  currentUser: { id: string; name: string; email: string; role: string } | null;
+
   // Filters
   filterCount: number;
   filterMaxPriceRwf: number;
@@ -95,6 +98,7 @@ interface ArenaState {
   setSiteContent: (content: Record<string, any>) => void;
   setActiveEvent: (ev: EventDto | null) => void;
   setSeatMap: (map: SeatMapResponse | null) => void;
+  setCurrentUser: (user: { id: string; name: string; email: string; role: string } | null) => void;
   setHoveredSection: (sec: SeatingSectionNode | null) => void;
   setSelectedSectionId: (id: string | null) => void;
   setHoveredSeat: (h: { section: SeatingSectionNode; rowLabel: string; seat: SeatNode } | null) => void;
@@ -168,6 +172,8 @@ export const useArenaStore = create<ArenaState>((set) => ({
   hoveredSeat: null,
   seatViewTarget: null,
 
+  currentUser: null,
+
   filterCount: 2,
   filterMaxPriceRwf: 100000,
   filterTier: 'ANY',
@@ -205,6 +211,7 @@ export const useArenaStore = create<ArenaState>((set) => ({
     })),
   setActiveEvent: (activeEvent) => set({ activeEvent }),
   setSeatMap: (seatMap) => set({ seatMap }),
+  setCurrentUser: (currentUser) => set({ currentUser }),
   setHoveredSection: (hoveredSection) => set({ hoveredSection }),
   setSelectedSectionId: (selectedSectionId) => set({ selectedSectionId }),
   setHoveredSeat: (hoveredSeat) => set({ hoveredSeat }),

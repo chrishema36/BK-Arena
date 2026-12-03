@@ -38,15 +38,15 @@ function AppBootstrap() {
       .getEvents()
       .then((evs) => {
         setEvents(evs);
-        if (evs[0]) {
+        // Set first event as active but don't preload seat map
+        // (seat maps are loaded on-demand in SeatSelectionPage)
+        if (evs && evs.length > 0 && evs[0]) {
           setActiveEvent(evs[0]);
-          api
-            .getSeatMap(evs[0].slug)
-            .then(setSeatMap)
-            .catch(() => {});
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Failed to load events:', err);
+      });
   }, [setEvents, setSponsors, setSiteContent, setSeatMap, setActiveEvent]);
 
   return null;
