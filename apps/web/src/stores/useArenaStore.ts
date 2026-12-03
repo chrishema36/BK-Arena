@@ -122,8 +122,17 @@ const detectInitialLowPerf = () => {
   return (typeof mem === 'number' && mem <= 2) || (typeof cores === 'number' && cores <= 2);
 };
 
+// Persist preloaderDone to sessionStorage so direct links and refreshes skip it
+const getInitialPreloaderDone = () => {
+  try {
+    return sessionStorage.getItem('bk_arena_entered') === '1';
+  } catch {
+    return false;
+  }
+};
+
 export const useArenaStore = create<ArenaState>((set) => ({
-  preloaderDone: false,
+  preloaderDone: getInitialPreloaderDone(),
   soundEnabled: false,
   locale: 'en',
   cameraStage: 'HERO_AERIAL',
@@ -173,7 +182,10 @@ export const useArenaStore = create<ArenaState>((set) => ({
   cursorLabel: null,
   toasts: [],
 
-  setPreloaderDone: (preloaderDone) => set({ preloaderDone }),
+  setPreloaderDone: (preloaderDone) => {
+    try { sessionStorage.setItem('bk_arena_entered', preloaderDone ? '1' : '0'); } catch {}
+    set({ preloaderDone });
+  },
   setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
   setLocale: (locale) => set({ locale }),
   setCameraStage: (cameraStage) => set({ cameraStage }),

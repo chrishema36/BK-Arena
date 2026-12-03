@@ -560,31 +560,42 @@ export function ArenaSeating3D() {
       <TierInstancedSeats items={seatsByKind.vip} kind="VIP" />
       <TierInstancedSeats items={seatsByKind.courtside} kind="COURTSIDE" />
 
-      {/* Hovered-seat floating label — anchored to the exact 3D seat */}
+      {/* Hovered-seat floating label — compact pill, sits just above the seat */}
       {hoveredSeatWorldPos && (
         <Html
           position={[
             hoveredSeatWorldPos.x,
-            hoveredSeatWorldPos.y + 1.6,
+            hoveredSeatWorldPos.y + 0.9,
             hoveredSeatWorldPos.z,
           ]}
           center
-          distanceFactor={26}
+          distanceFactor={18}
           style={{ pointerEvents: 'none' }}
         >
-          <div className="px-3.5 py-2 rounded-2xl bg-[#071426]/92 border border-[#E9B94B]/70 backdrop-blur-md shadow-gold whitespace-nowrap">
-            <p className="text-[11px] font-extrabold text-[#E9B94B] tracking-widest uppercase">
-              {hoveredSeat!.section.name}
-            </p>
-            <p className="text-white text-[13px] font-bold mt-0.5">
-              Row {hoveredSeat!.rowLabel} · Seat {hoveredSeat!.seat.seatNumber}
-            </p>
-            <p className="text-[#93C5FD] text-[12px] font-bold mt-0.5">
+          <div
+            style={{
+              background: 'rgba(7,20,38,0.90)',
+              border: '1px solid rgba(233,185,75,0.75)',
+              borderRadius: '999px',
+              padding: '3px 10px',
+              whiteSpace: 'nowrap',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span style={{ color: '#E9B94B', fontSize: '10px', fontWeight: 800, letterSpacing: '0.08em' }}>
+              {hoveredSeat!.section.code}
+            </span>
+            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>·</span>
+            <span style={{ color: '#fff', fontSize: '10px', fontWeight: 700 }}>
+              R{hoveredSeat!.rowLabel}-{hoveredSeat!.seat.seatNumber}
+            </span>
+            <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>·</span>
+            <span style={{ color: '#93C5FD', fontSize: '10px', fontWeight: 700 }}>
               {formatRWF(hoveredSeat!.seat.priceRwf)}
-            </p>
-            <p className="text-slate-400 text-[10px] mt-1 font-semibold uppercase tracking-wider">
-              Click to View From Seat
-            </p>
+            </span>
           </div>
         </Html>
       )}

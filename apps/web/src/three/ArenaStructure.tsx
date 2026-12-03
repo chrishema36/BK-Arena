@@ -24,13 +24,6 @@ interface ArenaStructureProps {
   lowPerf: boolean;
 }
 
-const CORNER_MOSAIC = [
-  new THREE.Color('#1C57B8'),
-  new THREE.Color('#1C57B8'),
-  new THREE.Color('#16469A'),
-  new THREE.Color('#1D63C9'),
-];
-
 export function ArenaStructure({
   arenaConfig,
   eventTitle,
@@ -42,7 +35,6 @@ export function ArenaStructure({
 }: ArenaStructureProps) {
   const ribbonUpperRef = useRef<THREE.MeshStandardMaterial>(null);
   const ribbonLowerRef = useRef<THREE.MeshStandardMaterial>(null);
-  const cornerChairsRef = useRef<THREE.InstancedMesh>(null);
 
   const chairGeo = useMemo(() => createSculptedChairGeometry(), []);
   const concourseTex = useMemo(() => createConcoursePortalTexture(), []);
@@ -111,58 +103,19 @@ export function ArenaStructure({
     }
   }, [arenaConfig, eventTitle, scoreboardCanvas, scoreboardTex]);
 
-  // Architectural corner wedge fill seats (chamfered 45° corners linking all 4 bowl stands seamlessly)
-  const cornerTransforms = useMemo(() => {
-    const items: Array<{ pos: [number, number, number]; rotY: number }> = [];
-    const corners = [
+  // Corner vomitory entrance portals — the 4 diagonal corners are concourse entrances, not seats
+  const cornerVomitories = useMemo(
+    () => [
       { cx: -24.8, cz: -17.8, rotY: Math.PI / 4 },
       { cx: 24.8, cz: -17.8, rotY: -Math.PI / 4 },
       { cx: -24.8, cz: 17.8, rotY: (3 * Math.PI) / 4 },
       { cx: 24.8, cz: 17.8, rotY: -(3 * Math.PI) / 4 },
-    ];
-    for (const c of corners) {
-      const tiers = [
-        { baseY: 1.6, rows: 5, stepY: 0.68, baseBack: 0 },
-        { baseY: 10.6, rows: 4, stepY: 0.85, baseBack: 8.5 },
-      ];
-      for (const t of tiers) {
-        for (let r = 0; r < t.rows; r++) {
-          const back = t.baseBack + r * 1.05;
-          for (let s = -3; s <= 3; s++) {
-            const localX = s * 0.68;
-            const localZ = -back;
-            const cos = Math.cos(c.rotY);
-            const sin = Math.sin(c.rotY);
-            items.push({
-              pos: [
-                c.cx + localX * cos + localZ * sin,
-                t.baseY + r * t.stepY,
-                c.cz - localX * sin + localZ * cos,
-              ],
-              rotY: c.rotY,
-            });
-          }
-        }
-      }
-    }
-    return items;
-  }, []);
+    ],
+    []
+  );
 
-  useEffect(() => {
-    const mesh = cornerChairsRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    cornerTransforms.forEach((it, idx) => {
-      dummy.position.set(...it.pos);
-      dummy.rotation.set(0, it.rotY, 0);
-      dummy.scale.setScalar(0.95);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-      mesh.setColorAt(idx, CORNER_MOSAIC[(idx * 5) % CORNER_MOSAIC.length]);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [cornerTransforms]);
+  // Keep cornerTransforms empty — corners are entrances, not seats
+  const cornerTransforms = useMemo(() => [] as Array<{ pos: [number, number, number]; rotY: number }>, []);
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -315,13 +268,40 @@ export function ArenaStructure({
         </mesh>
       ))}
 
-      <instancedMesh
-        ref={cornerChairsRef}
-        args={[chairGeo, undefined, cornerTransforms.length]}
-        raycast={() => null}
-      >
-        <meshStandardMaterial roughness={0.34} metalness={0.14} />
-      </instancedMesh>
+      {/* Corner Vomitory Entrance Portals — diagonal concourse access tunnels */}
+      {cornerVomitories.map((v, idx) => (
+        <group key={`corner-vom-${idx}`} position={[v.cx, 2.8, v.cz]} rotation={[0, v.rotY, 0]}>
+          {/* Dark tunnel opening */}
+          <mesh>
+            <boxGeometry args={[3.2, 3.6, 2.4]} />
+            <meshStandardMaterial color="#060C17" roughness={0.9} />
+          </mesh>
+          {/* Arch portal frame */}
+          <mesh position={[0, 0, 1.18]}>
+            <boxGeometry args={[3.2, 3.6, 0.18]} />
+            <meshStandardMaterial color="#121A2A" roughness={0.82} />
+          </mesh>
+          {/* Illuminated threshold strip */}
+          <mesh position={[0, -1.62, 1.22]}>
+            <planeGeometry args={[2.6, 0.18]} />
+            <meshBasicMaterial color="#E9B94B" />
+          </mesh>
+          {/* Concourse glow light bleed */}
+          <mesh position={[0, 0, -1.0]}>
+            <planeGeometry args={[2.4, 2.8]} />
+            <meshBasicMaterial color="#1A2B42" transparent opacity={0.7} />
+          </mesh>
+        </group>
+      ))}
+      {/* Render corner chairs as an empty placeholder (zero instances) */}
+      {cornerTransforms.length > 0 && (
+        <instancedMesh
+          args={[chairGeo, undefined, cornerTransforms.length]}
+          raycast={() => null}
+        >
+          <meshStandardMaterial roughness={0.34} metalness={0.14} />
+        </instancedMesh>
+      )}
 
       {/* Recessed Concrete Vomitory Portals with Illuminated Threshold & Section Plaques */}
       {vomitories.map((v) => {
