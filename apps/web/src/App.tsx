@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { useRegisterSW } from 'virtual:pwa-register/react';
 import { api } from './services/api';
 import { useArenaStore } from './stores/useArenaStore';
 import { BKArenaCanvas } from './three/BKArenaCanvas';
@@ -19,7 +20,17 @@ import { AboutPage, ContactPage, ExperiencesPage } from './pages/InfoPages';
 import { AdminPage } from './pages/AdminPage';
 
 function AppBootstrap() {
-  const { setEvents, setSponsors, setSiteContent, setSeatMap, setActiveEvent } = useArenaStore();
+  const { setEvents, setSponsors, setSiteContent, setActiveEvent } = useArenaStore();
+
+  // Force immediate reload when a new service worker is installed
+  // This ensures mobile browsers always get the latest version
+  useRegisterSW({
+    onNeedRefresh() {
+      // New content available — reload immediately (skipWaiting handles activation)
+      window.location.reload();
+    },
+    onOfflineReady() {},
+  });
 
   useEffect(() => {
     api
@@ -47,7 +58,7 @@ function AppBootstrap() {
       .catch((err) => {
         console.error('Failed to load events:', err);
       });
-  }, [setEvents, setSponsors, setSiteContent, setSeatMap, setActiveEvent]);
+  }, [setEvents, setSponsors, setSiteContent, setActiveEvent]);
 
   return null;
 }

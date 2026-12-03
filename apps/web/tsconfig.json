@@ -3,7 +3,8 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "noEmit": true
+    "noEmit": true,
+    "types": ["vite-plugin-pwa/react"]
   },
   "include": ["src"],
   "exclude": ["src/__tests__", "src/**/*.spec.ts", "src/**/*.test.ts"]

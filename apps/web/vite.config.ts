@@ -30,6 +30,10 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        skipWaiting: true,
+        clientsClaim: true,
+        // Clear old runtime cache on every new deploy
+        cleanupOutdatedCaches: true,
       },
     }),
   ],
