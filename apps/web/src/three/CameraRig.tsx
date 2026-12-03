@@ -140,9 +140,10 @@ export function CameraRig() {
       const isFloor = selectedSection.tier === 'FLOOR';
       const isCourtside = selectedSection.tier === 'COURTSIDE';
       const isVip = selectedSection.tier === 'VIP';
-      const distBase = isFloor ? 12 : isCourtside ? 9.8 : isVip ? 11.2 : 13.8;
-      const dist = isPortrait ? distBase * 1.28 : distBase;
-      const elev = isFloor ? 7.8 : isCourtside ? 3.2 : isVip ? 1.6 : 4.6;
+      // Close enough that individual sculpted chairs are big & clearly clickable
+      const distBase = isFloor ? 10.5 : isCourtside ? 8.6 : isVip ? 9.8 : 11.6;
+      const dist = isPortrait ? distBase * 1.22 : distBase;
+      const elev = isFloor ? 7.8 : isCourtside ? 3.2 : isVip ? 1.6 : 4.2;
 
       const cx = selectedSection.posX + sin * dist;
       const cy = selectedSection.posY + elev;
@@ -158,16 +159,18 @@ export function CameraRig() {
       const seatPos = computeSeatWorldPosition(seatViewTarget.section, seatViewTarget.seat);
       const fwdX = Math.sin(seatViewTarget.section.rotationY);
       const fwdZ = Math.cos(seatViewTarget.section.rotationY);
-      // Seated eye level slightly behind headrest edge so foreground seat & row ahead frame the view
+      // True seated eye level: ~0.68 above the seat pan, 0.30 behind the headrest edge
+      // so the foreground chair headrest & shoulders frame the bottom of the view
       targetCamPos.current.set(
-        seatPos.x - fwdX * 0.28,
-        seatPos.y + 0.89,
-        seatPos.z - fwdZ * 0.28
+        seatPos.x - fwdX * 0.30,
+        seatPos.y + 0.68,
+        seatPos.z - fwdZ * 0.30
       );
       if (arenaConfig === 'CONCERT' || arenaConfig === 'CONFERENCE') {
-        targetLookAt.current.set(14, 3.2, 0);
+        targetLookAt.current.set(14, 2.6, 0);
       } else {
-        targetLookAt.current.set(0, 2.2, 0);
+        // Aim at hoop/rim height so the court, hoops & jumbotron all read
+        targetLookAt.current.set(0, 1.9, 0);
       }
       pointerLook.current = { x: 0, y: 0 };
       isTransitioning.current = true;
@@ -201,8 +204,8 @@ export function CameraRig() {
 
       const focusCenter =
         arenaConfig === 'CONCERT' || arenaConfig === 'CONFERENCE'
-          ? new THREE.Vector3(14, 3.2, 0)
-          : new THREE.Vector3(0, 2.2, 0);
+          ? new THREE.Vector3(14, 2.6, 0)
+          : new THREE.Vector3(0, 1.9, 0);
 
       const baseDir = focusCenter.sub(targetCamPos.current).normalize();
       const right = new THREE.Vector3()

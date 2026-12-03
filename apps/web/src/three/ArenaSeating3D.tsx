@@ -4,13 +4,13 @@ import { ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BK_ARENA_SPACES, formatRWF } from '@bk-arena/shared';
 import { useArenaStore } from '../stores/useArenaStore';
+import { api, getOrCreateSessionToken } from '../services/api';
 import {
   createBowlSeatGeometry,
   createCourtsideChairGeometry,
   createVipArmchairGeometry,
 } from './chairGeometry';
-import { getSectionPlaqueTexture } from './proceduralTextures';
-import type { SeatNode, SeatingSectionNode } from '../types';
+import type { BasketSeatEntry, SeatNode, SeatingSectionNode } from '../types';
 
 export interface WorldSeatItem {
   key: string;
@@ -24,20 +24,18 @@ export interface WorldSeatItem {
   geoKind: 'BOWL' | 'VIP' | 'COURTSIDE';
 }
 
-/* Tier studio (non-ticketing) base colors */
+/* ── Tier studio palettes (authentic arena colors) ── */
 const TIER_STUDIO_COLORS: Record<string, THREE.Color[]> = {
-  BOWL: [new THREE.Color('#1457A6'), new THREE.Color('#1D63C9'), new THREE.Color('#E9B94B')],
-  VIP: [new THREE.Color('#8B5E3C'), new THREE.Color('#A0703F'), new THREE.Color('#F5F0E8')],
-  COURTSIDE: [new THREE.Color('#0D1117'), new THREE.Color('#161B26'), new THREE.Color('#E9B94B')],
+  BOWL: [new THREE.Color('#1A5FD0'), new THREE.Color('#1D63C9'), new THREE.Color('#2E6FD8')],
+  VIP: [new THREE.Color('#9C6B42'), new THREE.Color('#8B5E3C'), new THREE.Color('#B07A4E')],
+  COURTSIDE: [new THREE.Color('#141A28'), new THREE.Color('#1B2333'), new THREE.Color('#10151F')],
 };
 
-/* Ticketing mode seat status colors */
-const SEAT_STATUS_COLORS = {
+const SEAT_COLORS = {
   HOVERED: new THREE.Color('#F5E6C8'),
-  IN_BASKET: new THREE.Color('#2563EB'),
+  IN_BASKET: new THREE.Color('#2E7BFF'),
   RESERVED: new THREE.Color('#E9B94B'),
-  SOLD: new THREE.Color('#1E293B'),
-  BLOCKED: new THREE.Color('#1E293B'),
+  SOLD: new THREE.Color('#232D40'),
   ACCESSIBLE: new THREE.Color('#06B6D4'),
   HEAT_HIGH: new THREE.Color('#22C55E'),
   HEAT_LOW: new THREE.Color('#F59E0B'),
@@ -61,7 +59,18 @@ function geoKindForTier(tier: string): 'BOWL' | 'VIP' | 'COURTSIDE' {
   return 'BOWL';
 }
 
-/* One instanced mesh per geometry kind */
+/** Estimate a section's world footprint (width × depth) from its row/seat data */
+function sectionFootprint(sec: SeatingSectionNode): { w: number; d: number } {
+  const seatsPerRow = sec.rows[0]?.seats.length ?? 8;
+  const rows = sec.rows.length;
+  const w = Math.max(seatsPerRow * 0.62 + 1.2, 3.2);
+  const d = Math.max(rows * 1.08 + 1.4, 2.6);
+  return { w, d };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * TIER INSTANCED SEATS — one InstancedMesh per chair geometry kind
+ * ══════════════════════════════════════════════════════════════════════════ */
 function TierInstancedSeats({
   items,
   kind,
@@ -73,20 +82,13 @@ function TierInstancedSeats({
   const {
     cameraStage,
     hoveredSeat,
+    hoveredSection,
     selectedSectionId,
-    basket,
-    filterMaxPriceRwf,
     showAvailabilityOverlay,
     setHoveredSeat,
-    setSelectedSectionId,
-    setSeatViewTarget,
-    setCameraStage,
     setCursorLabel,
     pushToast,
     quickMultiSelect,
-    setBasket,
-    activeEvent,
-    seatMap,
   } = useArenaStore();
 
   const geo = useMemo(() => {
@@ -94,8 +96,6 @@ function TierInstancedSeats({
     if (kind === 'COURTSIDE') return createCourtsideChairGeometry();
     return createBowlSeatGeometry();
   }, [kind]);
-
-  const basketSeatIds = useMemo(() => new Set(basket.map((b) => b.seatId)), [basket]);
 
   const isTicketingMode =
     cameraStage === 'SEAT_MAP_OVERHEAD' ||
@@ -107,60 +107,71 @@ function TierInstancedSeats({
     if (!mesh || items.length === 0) return;
 
     const dummy = new THREE.Object3D();
-    const studioPalette = TIER_STUDIO_COLORS[kind];
+    const palette = TIER_STUDIO_COLORS[kind];
+    const tmp = new THREE.Color();
 
     items.forEach((item, idx) => {
       const isHovered = hoveredSeat?.seat.id === item.seat.id;
+      const isSectionHovered = hoveredSection?.id === item.section.id;
       const isSectionFocused =
         cameraStage === 'SECTION_ZOOM' && selectedSectionId === item.section.id;
 
       dummy.position.copy(item.worldPos);
       dummy.rotation.set(0, item.rotY, 0);
-      const scale = isHovered ? 1.32 : isSectionFocused ? 1.05 : 0.96;
+      // Hovered seat pops up clearly; focused section slightly enlarged
+      const scale = isHovered ? 1.34 : isSectionFocused ? 1.08 : 1.0;
       dummy.scale.set(scale, scale, scale);
       dummy.updateMatrix();
       mesh.setMatrixAt(idx, dummy.matrix);
 
-      /* ── Color selection logic ── */
-      let color: THREE.Color;
-
-      if (!isTicketingMode) {
-        // Studio architectural mosaic
-        color = studioPalette[(idx * 7 + item.seat.seatNumber * 3) % studioPalette.length];
-      } else if (isHovered) {
-        color = SEAT_STATUS_COLORS.HOVERED;
+      /* ── Color logic ── */
+      if (isHovered) {
+        tmp.copy(SEAT_COLORS.HOVERED);
       } else if (item.inBasket) {
-        color = SEAT_STATUS_COLORS.IN_BASKET;
+        tmp.copy(SEAT_COLORS.IN_BASKET);
       } else if (item.seat.status === 'SOLD') {
-        color = SEAT_STATUS_COLORS.SOLD;
+        tmp.copy(SEAT_COLORS.SOLD);
       } else if (item.seat.status === 'RESERVED') {
-        color = SEAT_STATUS_COLORS.RESERVED;
+        tmp.copy(SEAT_COLORS.RESERVED);
       } else if (item.seat.status === 'BLOCKED') {
-        color = SEAT_STATUS_COLORS.BLOCKED;
-      } else if (showAvailabilityOverlay && item.section.availableSeats > 0) {
-        // Availability heatmap: green (plenty) → amber (scarce)
+        tmp.copy(SEAT_COLORS.SOLD);
+      } else if (item.seat.isAccessible) {
+        tmp.copy(SEAT_COLORS.ACCESSIBLE);
+      } else if (
+        showAvailabilityOverlay &&
+        isTicketingMode &&
+        item.section.availableSeats > 0
+      ) {
         const total = item.section.availableSeats + item.section.occupiedSeats;
         const ratio = total > 0 ? item.section.availableSeats / total : 1;
-        color = SEAT_STATUS_COLORS.HEAT_HIGH.clone().lerp(
-          SEAT_STATUS_COLORS.HEAT_LOW,
-          1 - Math.min(1, ratio)
-        );
-      } else if (item.seat.isAccessible) {
-        color = SEAT_STATUS_COLORS.ACCESSIBLE;
-      } else if (!item.matchesFilter && cameraStage === 'SEAT_MAP_OVERHEAD') {
-        color = SEAT_STATUS_COLORS.SOLD;
+        tmp.copy(SEAT_COLORS.HEAT_HIGH).lerp(SEAT_COLORS.HEAT_LOW, 1 - Math.min(1, ratio));
+      } else if (isTicketingMode && !item.matchesFilter) {
+        tmp.copy(SEAT_COLORS.SOLD);
       } else {
-        // Available: keep authentic tier color
-        color = studioPalette[item.seat.seatNumber % studioPalette.length];
+        // Authentic tier studio color, brightened when its section is hovered in overhead
+        tmp.copy(palette[(item.seat.seatNumber + idx) % palette.length]);
+        if (isSectionHovered && cameraStage === 'SEAT_MAP_OVERHEAD') {
+          tmp.lerp(new THREE.Color('#F5E6C8'), 0.35);
+        }
       }
 
-      mesh.setColorAt(idx, color);
+      mesh.setColorAt(idx, tmp);
     });
 
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [items, hoveredSeat, isTicketingMode, cameraStage, selectedSectionId, showAvailabilityOverlay, kind]);
+  }, [
+    items,
+    hoveredSeat,
+    hoveredSection,
+    isTicketingMode,
+    cameraStage,
+    selectedSectionId,
+    showAvailabilityOverlay,
+    kind,
+  ]);
 
+  /* ── Interaction: hover + click ── */
   const handleSeatPointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (cameraStage !== 'SECTION_ZOOM' && cameraStage !== 'SEAT_MAP_OVERHEAD') return;
     e.stopPropagation();
@@ -189,61 +200,117 @@ function TierInstancedSeats({
     const item = items[e.instanceId];
     if (!item) return;
 
+    const store = useArenaStore.getState();
+
+    /* Overhead: any seat click selects its SECTION and dives in */
     if (cameraStage === 'SEAT_MAP_OVERHEAD') {
-      setSelectedSectionId(item.section.id);
-      setCameraStage('SECTION_ZOOM');
+      store.setSelectedSectionId(item.section.id);
+      store.setCameraStage('SECTION_ZOOM');
+      store.setCursorLabel(null);
       return;
     }
 
-    // SECTION_ZOOM: default = instant View From Seat like the reference video
-    if (!quickMultiSelect) {
+    if (cameraStage !== 'SECTION_ZOOM') return;
+
+    /* ── Quick Multi-Pick mode: click toggles a real 10-minute server hold ── */
+    if (quickMultiSelect) {
       if (item.seat.status !== 'AVAILABLE' && !item.inBasket) {
-        pushToast({
+        store.pushToast({
           type: 'warning',
           title: `Seat ${item.rowLabel}-${item.seat.seatNumber} unavailable`,
-          detail: `Status is currently ${item.seat.status.toLowerCase()}. Please choose an available seat.`,
+          detail: `Status is ${item.seat.status.toLowerCase()}.`,
         });
         return;
       }
-      setSelectedSectionId(item.section.id);
-      setSeatViewTarget({ section: item.section, rowLabel: item.rowLabel, seat: item.seat });
-      setCameraStage('SEAT_VIEW');
+      if (!item.seat.inventoryId || !store.seatMap) return;
+
+      const std =
+        store.seatMap.ticketCategories.find((c: any) => c.slug === 'standard') ||
+        store.seatMap.ticketCategories[0];
+
+      const removing = item.inBasket;
+      const nextBasket = removing
+        ? store.basket.filter((b) => b.seatId !== item.seat.id)
+        : [...store.basket, {
+            inventoryId: item.seat.inventoryId,
+            seatId: item.seat.id,
+            sectionId: item.section.id,
+            sectionName: item.section.name,
+            sectionCode: item.section.code,
+            rowLabel: item.rowLabel,
+            seatNumber: item.seat.seatNumber,
+            gateLabel: item.section.gateLabel,
+            basePriceRwf: item.seat.priceRwf,
+            ticketCategoryId: std.id,
+            ticketCategoryName: std.name,
+            unitPriceRwf: Math.round(item.seat.priceRwf * std.priceMultiplier + std.fixedSurchargeRwf),
+            isAccessible: item.seat.isAccessible,
+          } as BasketSeatEntry];
+
+      try {
+        if (nextBasket.length === 0) {
+          if (store.reservationId) {
+            await api.releaseReservation(store.reservationId);
+          }
+          store.setBasket([], null, null);
+          store.pushToast({ type: 'info', title: 'Seat released', detail: 'Hold removed.' });
+        } else {
+          const holdRes = await api.holdReservation({
+            eventId: store.seatMap.event.id,
+            sessionToken: getOrCreateSessionToken(),
+            items: nextBasket.map((b) => ({
+              inventoryId: b.inventoryId,
+              ticketCategoryId: b.ticketCategoryId,
+            })),
+          });
+          const entries: BasketSeatEntry[] = holdRes.items.map((it: any) => ({
+            inventoryId: it.inventoryId,
+            seatId: it.inventory.seatId,
+            sectionId: it.inventory.seat.row.section.id,
+            sectionName: it.inventory.seat.row.section.name,
+            sectionCode: it.inventory.seat.row.section.code,
+            rowLabel: it.inventory.seat.row.label,
+            seatNumber: it.inventory.seat.seatNumber,
+            gateLabel: it.inventory.seat.row.section.gateLabel,
+            basePriceRwf: it.inventory.priceRwf,
+            ticketCategoryId: it.ticketCategoryId,
+            ticketCategoryName: it.ticketCategory.name,
+            unitPriceRwf: it.unitPriceRwf,
+            isAccessible: it.inventory.seat.isAccessible,
+          }));
+          store.setBasket(entries, holdRes.id, holdRes.expiresAt);
+          store.pushToast({
+            type: 'success',
+            title: removing
+              ? `Released ${item.section.code} ${item.rowLabel}-${item.seat.seatNumber}`
+              : `Held ${item.section.code} ${item.rowLabel}-${item.seat.seatNumber}`,
+            detail: removing
+              ? 'Seat hold released.'
+              : `${entries.length} seat(s) held for 10 minutes.`,
+          });
+        }
+
+        const refreshed = await api.getSeatMap(store.seatMap.event.slug);
+        useArenaStore.getState().setSeatMap(refreshed);
+      } catch (err: any) {
+        store.pushToast({ type: 'error', title: 'Seat hold failed', detail: err.message });
+      }
       return;
     }
 
-    // Quick Multi-Pick mode: toggle seat in basket without entering seat view
+    /* ── Default mode: immediate View From Seat (like the reference video) ── */
     if (item.seat.status !== 'AVAILABLE' && !item.inBasket) {
       pushToast({
         type: 'warning',
         title: `Seat ${item.rowLabel}-${item.seat.seatNumber} unavailable`,
-        detail: `Status is currently ${item.seat.status.toLowerCase()}.`,
+        detail: `Status is ${item.seat.status.toLowerCase()}. Choose a seat in its authentic tier color.`,
       });
       return;
     }
-    // NOTE: server hold is performed from the SeatSelectionPage dock;
-    // here we stage the selection locally for the dock's confirm action.
-    if (item.inBasket) {
-      setBasket(basket.filter((b) => b.seatId !== item.seat.id));
-    } else if (item.seat.inventoryId) {
-      setBasket([
-        ...basket,
-        {
-          inventoryId: item.seat.inventoryId,
-          seatId: item.seat.id,
-          sectionId: item.section.id,
-          sectionName: item.section.name,
-          sectionCode: item.section.code,
-          rowLabel: item.rowLabel,
-          seatNumber: item.seat.seatNumber,
-          gateLabel: item.section.gateLabel,
-          basePriceRwf: item.seat.priceRwf,
-          ticketCategoryId: 'standard',
-          ticketCategoryName: 'Standard',
-          unitPriceRwf: item.seat.priceRwf,
-          isAccessible: item.seat.isAccessible,
-        },
-      ]);
-    }
+    store.setSelectedSectionId(item.section.id);
+    store.setSeatViewTarget({ section: item.section, rowLabel: item.rowLabel, seat: item.seat });
+    store.setCameraStage('SEAT_VIEW');
+    store.setCursorLabel(null);
   };
 
   if (items.length === 0) return null;
@@ -260,47 +327,151 @@ function TierInstancedSeats({
       onClick={handleSeatClick}
     >
       <meshStandardMaterial
-        roughness={kind === 'VIP' ? 0.55 : 0.38}
-        metalness={kind === 'COURTSIDE' ? 0.3 : 0.14}
+        roughness={kind === 'VIP' ? 0.62 : 0.42}
+        metalness={kind === 'COURTSIDE' ? 0.34 : 0.16}
       />
     </instancedMesh>
   );
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * OVERHEAD SECTION PAD — large invisible clickable zone + hover glow ring
+ * ══════════════════════════════════════════════════════════════════════════ */
+function OverheadSectionPad({
+  sec,
+  matches,
+}: {
+  sec: SeatingSectionNode;
+  matches: boolean;
+}) {
+  const {
+    hoveredSection,
+    setHoveredSection,
+    setSelectedSectionId,
+    setCameraStage,
+    setCursorLabel,
+  } = useArenaStore();
+
+  const { w, d } = useMemo(() => sectionFootprint(sec), [sec]);
+  const isHovered = hoveredSection?.id === sec.id;
+
+  // Ambient section glow ring on the tier deck (visible, elegant)
+  const ringColor = isHovered ? '#E9B94B' : matches ? '#2E7BFF' : '#334155';
+
+  return (
+    <group position={[sec.posX, sec.posY, sec.posZ]} rotation={[0, sec.rotationY, 0]}>
+      {/* Large invisible click pad covering the whole section footprint */}
+      <mesh
+        position={[0, 1.5, 0]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHoveredSection(sec);
+          setCursorLabel(
+            `${sec.name} · ${sec.availableSeats} open · ${formatRWF(sec.minPriceRwf)}+`
+          );
+        }}
+        onPointerOut={() => {
+          setHoveredSection(null);
+          setCursorLabel(null);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setCursorLabel(null);
+          setSelectedSectionId(sec.id);
+          setCameraStage('SECTION_ZOOM');
+        }}
+      >
+        <boxGeometry args={[w, 2.6, d]} />
+        <meshBasicMaterial transparent opacity={isHovered ? 0.22 : 0.02} color={ringColor} depthWrite={false} />
+      </mesh>
+
+      {/* Elegant glow outline under the section seats */}
+      <mesh position={[0, 0.12, d / 2 - 0.3]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[w, 0.14]} />
+        <meshBasicMaterial color={ringColor} transparent opacity={isHovered ? 0.95 : 0.4} />
+      </mesh>
+      <mesh position={[0, 0.12, -d / 2 + 0.3]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[w, 0.14]} />
+        <meshBasicMaterial color={ringColor} transparent opacity={isHovered ? 0.95 : 0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+/* ── Minimal floating tier callout (COURTSIDE · VIP SUITES · LOWER · UPPER) ── */
+function TierCallout({
+  label,
+  sublabel,
+  accent,
+  position,
+}: {
+  label: string;
+  sublabel: string;
+  accent: string;
+  position: [number, number, number];
+}) {
+  return (
+    <Html position={position} center distanceFactor={60} style={{ pointerEvents: 'none' }}>
+      <div
+        className="flex flex-col items-center px-4 py-2 rounded-2xl bg-[#071426]/88 border backdrop-blur-md whitespace-nowrap"
+        style={{ borderColor: accent, boxShadow: `0 0 22px ${accent}44` }}
+      >
+        <span className="text-[13px] font-extrabold tracking-[0.18em] text-white">{label}</span>
+        <span className="text-[10px] font-bold tracking-wider mt-0.5" style={{ color: accent }}>
+          {sublabel}
+        </span>
+      </div>
+    </Html>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * MAIN — ArenaSeating3D
+ * ══════════════════════════════════════════════════════════════════════════ */
 export function ArenaSeating3D() {
   const {
     cameraStage,
     seatMap,
     basket,
-    hoveredSection,
-    selectedSectionId,
     filterMaxPriceRwf,
     filterTier,
     filterAreaSide,
     filterAccessibleOnly,
     activeSpaceId,
-    setHoveredSection,
-    setSelectedSectionId,
-    setCameraStage,
+    hoveredSeat,
     setActiveSpaceId,
-    setCursorLabel,
+    setCameraStage,
   } = useArenaStore();
 
   const sections = seatMap?.sections ?? [];
   const basketSet = useMemo(() => new Set(basket.map((b) => b.seatId)), [basket]);
 
+  /* Live per-tier minimum prices for the floating callouts */
+  const tierMins = useMemo(() => {
+    const minOf = (tier: string) => {
+      const list = sections.filter((s) => s.tier === tier).map((s) => s.minPriceRwf);
+      return list.length ? Math.min(...list) : 0;
+    };
+    return {
+      courtside: minOf('COURTSIDE'),
+      vip: minOf('VIP'),
+      lower: minOf('LOWER'),
+      upper: minOf('UPPER'),
+    };
+  }, [sections]);
+
+  const sectionMatches = (sec: SeatingSectionNode) =>
+    (filterTier === 'ANY' || sec.tier === filterTier) &&
+    (filterAreaSide === 'ANY' || sec.areaSide === filterAreaSide) &&
+    (!filterAccessibleOnly || sec.isAccessible) &&
+    sec.minPriceRwf <= filterMaxPriceRwf;
+
   const worldSeats: WorldSeatItem[] = useMemo(() => {
     const out: WorldSeatItem[] = [];
     for (const sec of sections) {
-      const secMatches =
-        (filterTier === 'ANY' || sec.tier === filterTier) &&
-        (filterAreaSide === 'ANY' || sec.areaSide === filterAreaSide) &&
-        (!filterAccessibleOnly || sec.isAccessible) &&
-        sec.minPriceRwf <= filterMaxPriceRwf;
-
+      const secOK = sectionMatches(sec);
       for (const row of sec.rows) {
         for (const seat of row.seats) {
-          const basketNow = basketSet.has(seat.id);
           out.push({
             key: seat.id,
             section: sec,
@@ -308,17 +479,24 @@ export function ArenaSeating3D() {
             seat,
             worldPos: computeSeatWorldPosition(sec, seat),
             rotY: sec.rotationY,
-            inBasket: basketNow,
-            matchesFilter: secMatches && seat.priceRwf <= filterMaxPriceRwf,
+            inBasket: basketSet.has(seat.id),
+            matchesFilter: secOK && seat.priceRwf <= filterMaxPriceRwf,
             geoKind: geoKindForTier(sec.tier),
           });
         }
       }
     }
     return out;
-  }, [sections, filterTier, filterAreaSide, filterAccessibleOnly, filterMaxPriceRwf, basketSet]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    sections,
+    basketSet,
+    filterTier,
+    filterAreaSide,
+    filterAccessibleOnly,
+    filterMaxPriceRwf,
+  ]);
 
-  // Split seats by geometry kind
   const seatsByKind = useMemo(() => {
     const bowl: WorldSeatItem[] = [];
     const vip: WorldSeatItem[] = [];
@@ -339,61 +517,92 @@ export function ArenaSeating3D() {
     }
   });
 
+  /* Floating seat tooltip anchored right above the hovered seat (SECTION_ZOOM) */
+  const hoveredSeatWorldPos = useMemo(() => {
+    if (cameraStage !== 'SECTION_ZOOM' || !hoveredSeat) return null;
+    return computeSeatWorldPosition(hoveredSeat.section, hoveredSeat.seat);
+  }, [cameraStage, hoveredSeat]);
+
   return (
     <group>
       <TierInstancedSeats items={seatsByKind.bowl} kind="BOWL" />
       <TierInstancedSeats items={seatsByKind.vip} kind="VIP" />
       <TierInstancedSeats items={seatsByKind.courtside} kind="COURTSIDE" />
 
-      {/* Minimal architectural tier leader callouts in overhead view */}
+      {/* Hovered-seat floating label — anchored to the exact 3D seat */}
+      {hoveredSeatWorldPos && (
+        <Html
+          position={[
+            hoveredSeatWorldPos.x,
+            hoveredSeatWorldPos.y + 1.6,
+            hoveredSeatWorldPos.z,
+          ]}
+          center
+          distanceFactor={26}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="px-3.5 py-2 rounded-2xl bg-[#071426]/92 border border-[#E9B94B]/70 backdrop-blur-md shadow-gold whitespace-nowrap">
+            <p className="text-[11px] font-extrabold text-[#E9B94B] tracking-widest uppercase">
+              {hoveredSeat!.section.name}
+            </p>
+            <p className="text-white text-[13px] font-bold mt-0.5">
+              Row {hoveredSeat!.rowLabel} · Seat {hoveredSeat!.seat.seatNumber}
+            </p>
+            <p className="text-[#93C5FD] text-[12px] font-bold mt-0.5">
+              {formatRWF(hoveredSeat!.seat.priceRwf)}
+            </p>
+            <p className="text-slate-400 text-[10px] mt-1 font-semibold uppercase tracking-wider">
+              Click to View From Seat
+            </p>
+          </div>
+        </Html>
+      )}
+
+      {/* OVERHEAD: large clickable section pads with glow rails */}
       {cameraStage === 'SEAT_MAP_OVERHEAD' &&
-        sections
-          .filter((sec, i) => i % 4 === 0) // Only every 4th section gets a label to avoid clutter
-          .map((sec) => {
-            const matches =
-              (filterTier === 'ANY' || sec.tier === filterTier) &&
-              (filterAreaSide === 'ANY' || sec.areaSide === filterAreaSide) &&
-              (!filterAccessibleOnly || sec.isAccessible) &&
-              sec.minPriceRwf <= filterMaxPriceRwf;
+        sections.map((sec) => (
+          <OverheadSectionPad key={sec.id} sec={sec} matches={sectionMatches(sec)} />
+        ))}
 
-            return (
-              <group
-                key={`leader-${sec.id}`}
-                position={[sec.posX, sec.posY + 2.0, sec.posZ]}
-                rotation={[0, sec.rotationY, 0]}
-              >
-                <mesh
-                  position={[0, 0, 1.4]}
-                  onPointerOver={(e) => {
-                    e.stopPropagation();
-                    setHoveredSection(sec);
-                    setCursorLabel(`${sec.name} · ${formatRWF(sec.minPriceRwf)}`);
-                  }}
-                  onPointerOut={() => {
-                    setHoveredSection(null);
-                    setCursorLabel(null);
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedSectionId(sec.id);
-                    setCameraStage('SECTION_ZOOM');
-                  }}
-                >
-                  <planeGeometry args={[1.8, 0.55]} />
-                  <meshBasicMaterial
-                    map={getSectionPlaqueTexture(
-                      sec.code,
-                      hoveredSection?.id === sec.id ? '#E9B94B' : matches ? '#38BDF8' : '#334155'
-                    )}
-                    transparent
-                    opacity={matches ? 0.92 : 0.35}
-                  />
-                </mesh>
-              </group>
-            );
-          })}
+      {/* OVERHEAD: minimal floating tier callouts (video-style) */}
+      {cameraStage === 'SEAT_MAP_OVERHEAD' && (
+        <>
+          {tierMins.courtside && (
+            <TierCallout
+              label="COURTSIDE"
+              sublabel={`FROM ${formatRWF(tierMins.courtside)}`}
+              accent="#E9B94B"
+              position={[0, 3.2, -12.5]}
+            />
+          )}
+          {tierMins.vip && (
+            <TierCallout
+              label="VIP SUITES"
+              sublabel={`FROM ${formatRWF(tierMins.vip)}`}
+              accent="#C98A4B"
+              position={[0, 9.0, -26]}
+            />
+          )}
+          {tierMins.lower && (
+            <TierCallout
+              label="LOWER BOWL"
+              sublabel={`FROM ${formatRWF(tierMins.lower)}`}
+              accent="#2E7BFF"
+              position={[-31, 3.4, 0]}
+            />
+          )}
+          {tierMins.upper && (
+            <TierCallout
+              label="UPPER BOWL"
+              sublabel={`FROM ${formatRWF(tierMins.upper)}`}
+              accent="#93C5FD"
+              position={[36, 11.5, 8]}
+            />
+          )}
+        </>
+      )}
 
-      {/* Architectural facility ring pins in Explore Mode */}
+      {/* Explore facility ring pins */}
       {(cameraStage === 'EXPLORE_BOWL' || cameraStage === 'EXPLORE_AREA') && (
         <group ref={beaconGroupRef}>
           {BK_ARENA_SPACES.map((space) => {
