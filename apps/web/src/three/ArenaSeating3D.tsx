@@ -75,6 +75,40 @@ export function computeSeatWorldPosition(
   return new THREE.Vector3(wx, wy, wz);
 }
 
+/**
+ * Remap section position from grid to elliptical bowl —  makes the arena circular.
+ * Sections are seeded on a rectangular grid (N/S/E/W sides); this wraps them onto
+ * a smooth ellipse so the bowl looks like Halden's circular layout.
+ */
+function remapSectionToCircularBowl(section: SeatingSectionNode): {
+  posX: number;
+  posZ: number;
+  rotationY: number;
+} {
+  // Define the ellipse radii (wider East-West, narrower North-South for realistic oval)
+  const radiusX = 32;  // East-West semi-axis
+  const radiusZ = 25;  // North-South semi-axis
+
+  const origX = section.posX;
+  const origZ = section.posZ;
+
+  // Calculate angle from center — which side of the bowl is this section on?
+  let angle = Math.atan2(origZ, origX);
+
+  // Map to ellipse: x = radiusX * cos(θ), z = radiusZ * sin(θ)
+  const circularX = radiusX * Math.cos(angle);
+  const circularZ = radiusZ * Math.sin(angle);
+
+  // Rotation: face inward toward center court (angle + π)
+  const facingRotation = angle + Math.PI;
+
+  return {
+    posX: circularX,
+    posZ: circularZ,
+    rotationY: facingRotation,
+  };
+}
+
 function geoKindForTier(tier: string): 'BOWL' | 'VIP' | 'COURTSIDE' {
   if (tier === 'VIP') return 'VIP';
   if (tier === 'COURTSIDE') return 'COURTSIDE';
@@ -504,15 +538,22 @@ export function ArenaSeating3D() {
     const out: WorldSeatItem[] = [];
     for (const sec of sections) {
       const secOK = sectionMatches(sec);
+      // Remap rectangular grid positions to circular bowl — skip floor/courtside (they stay center)
+      const isFloorTier = sec.tier === 'FLOOR' || sec.tier === 'COURTSIDE';
+      const remapped = isFloorTier ? null : remapSectionToCircularBowl(sec);
+      const effSec = remapped
+        ? { ...sec, posX: remapped.posX, posZ: remapped.posZ, rotationY: remapped.rotationY }
+        : sec;
+
       for (const row of sec.rows) {
         for (const seat of row.seats) {
           out.push({
             key: seat.id,
-            section: sec,
+            section: effSec,
             rowLabel: row.label,
             seat,
-            worldPos: computeSeatWorldPosition(sec, seat),
-            rotY: sec.rotationY,
+            worldPos: computeSeatWorldPosition(effSec, seat),
+            rotY: effSec.rotationY,
             inBasket: basketSet.has(seat.id),
             matchesFilter: secOK && seat.priceRwf <= filterMaxPriceRwf,
             geoKind: geoKindForTier(sec.tier),
@@ -603,11 +644,16 @@ export function ArenaSeating3D() {
         </Html>
       )}
 
-      {/* OVERHEAD: large clickable section pads with glow rails */}
+      {/* OVERHEAD: large clickable section pads with glow rails — apply circular remapping */}
       {cameraStage === 'SEAT_MAP_OVERHEAD' &&
-        sections.map((sec) => (
-          <OverheadSectionPad key={sec.id} sec={sec} matches={sectionMatches(sec)} />
-        ))}
+        sections.map((sec) => {
+          const isFloorTier = sec.tier === 'FLOOR' || sec.tier === 'COURTSIDE';
+          const remapped = isFloorTier ? null : remapSectionToCircularBowl(sec);
+          const effSec = remapped
+            ? { ...sec, posX: remapped.posX, posZ: remapped.posZ, rotationY: remapped.rotationY }
+            : sec;
+          return <OverheadSectionPad key={sec.id} sec={effSec} matches={sectionMatches(sec)} />;
+        })}
 
       {/* OVERHEAD: minimal floating tier callouts (video-style) */}
       {cameraStage === 'SEAT_MAP_OVERHEAD' && (

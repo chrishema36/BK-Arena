@@ -379,7 +379,7 @@ export function SeatSelectionPage() {
   const currentStep = cameraStage === 'SEAT_MAP_OVERHEAD' ? 1 : 2;
 
   return (
-    <div className="relative z-20 pointer-events-none min-h-[100dvh] flex flex-col justify-between pt-14 sm:pt-18 pb-3 sm:pb-4 px-3 sm:px-5 max-w-[1440px] mx-auto">
+    <div className="relative z-20 pointer-events-none min-h-[100dvh] flex flex-col justify-between pt-12 sm:pt-14 pb-2 sm:pb-3 px-2 sm:px-4 max-w-[1600px] mx-auto">
       {/* Top Action Strip — slim, modern, Halden-style */}
       <div className="flex items-center justify-between gap-2 pointer-events-auto">
         <div className="flex items-center gap-2 min-w-0">
