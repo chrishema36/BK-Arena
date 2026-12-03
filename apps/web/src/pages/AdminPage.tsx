@@ -485,7 +485,7 @@ export function AdminPage() {
 
   if (!user) {
     return (
-      <div className="relative z-20 min-h-screen bg-[#071426]/95 pt-28 pb-24 px-4 flex items-center justify-center">
+      <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/95 pt-28 pb-24 px-4 flex items-center justify-center">
         <div className="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6">
           <div className="text-center">
             <div className="w-12 h-12 rounded-2xl bg-[#1457A6]/30 border border-[#38BDF8]/40 flex items-center justify-center mx-auto mb-3">
@@ -568,7 +568,7 @@ export function AdminPage() {
   const activeConfig = configs[selectedConfigIdx];
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#06101E] pt-20 pb-24 px-4 sm:px-6">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#06101E] pt-20 pb-24 px-4 sm:px-6">
       <div className="max-w-[1440px] mx-auto grid lg:grid-cols-12 gap-6 items-start">
         {/* ENTERPRISE LEFT SIDEBAR */}
         <aside className="lg:col-span-3 min-w-0 w-full glass-panel rounded-3xl p-4 space-y-4 lg:sticky lg:top-20">

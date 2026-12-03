@@ -63,7 +63,7 @@ export function App() {
       <ToastContainer />
       <BasketDrawer />
 
-      <main className="relative min-h-screen">
+      <main className="relative min-h-screen pointer-events-none">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />

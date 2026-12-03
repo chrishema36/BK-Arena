@@ -117,7 +117,7 @@ export function CheckoutPage() {
 
   if (confirmation) {
     return (
-      <div className="relative z-20 min-h-screen bg-[#071426]/92 flex flex-col justify-between">
+      <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/92 flex flex-col justify-between">
         <div className="pt-24 pb-16 px-4 sm:px-8 max-w-4xl w-full mx-auto space-y-6">
           <div className="glass-panel rounded-3xl p-6 sm:p-8 border-emerald-400/40">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -180,7 +180,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-5xl w-full mx-auto space-y-6">
         <button
           type="button"

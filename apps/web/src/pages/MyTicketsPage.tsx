@@ -56,7 +56,7 @@ export function MyTicketsPage() {
   };
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-5xl w-full mx-auto space-y-8">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#E9B94B]">

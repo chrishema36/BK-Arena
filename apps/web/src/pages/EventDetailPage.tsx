@@ -31,7 +31,7 @@ export function EventDetailPage() {
 
   if (error) {
     return (
-      <div className="relative z-20 min-h-screen bg-[#071426]/90 pt-28 px-4 text-center">
+      <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 pt-28 px-4 text-center">
         <p className="text-rose-400 font-semibold">{error}</p>
         <button
           type="button"
@@ -46,14 +46,14 @@ export function EventDetailPage() {
 
   if (!event) {
     return (
-      <div className="relative z-20 min-h-screen bg-[#071426]/85 pt-28 px-4 flex justify-center">
+      <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/85 pt-28 px-4 flex justify-center">
         <div className="w-full max-w-4xl h-96 glass-panel rounded-3xl animate-pulse" />
       </div>
     );
   }
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/88 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/88 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-5xl w-full mx-auto space-y-6">
         <button
           type="button"

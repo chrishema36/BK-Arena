@@ -24,11 +24,31 @@ export interface WorldSeatItem {
   geoKind: 'BOWL' | 'VIP' | 'COURTSIDE';
 }
 
-/* ── Tier studio palettes (authentic arena colors) ── */
+/* ── Real BK Arena / Kigali Arena seat color mosaic ──
+ * From photos: teal/cyan #00A8B5, bright yellow-gold #F5C800, forest green #2D6E3E
+ * Arranged in deterministic blocks of 3-4 seats per color (not random per seat)
+ * VIP: warm tan with ivory accent
+ * Courtside: near-black dark charcoal (simple folding chairs)
+ */
 const TIER_STUDIO_COLORS: Record<string, THREE.Color[]> = {
-  BOWL: [new THREE.Color('#1A5FD0'), new THREE.Color('#1D63C9'), new THREE.Color('#2E6FD8')],
-  VIP: [new THREE.Color('#9C6B42'), new THREE.Color('#8B5E3C'), new THREE.Color('#B07A4E')],
-  COURTSIDE: [new THREE.Color('#141A28'), new THREE.Color('#1B2333'), new THREE.Color('#10151F')],
+  BOWL: [
+    new THREE.Color('#009DAA'), // teal/cyan — primary (most seats)
+    new THREE.Color('#009DAA'), // teal repeat — dominant
+    new THREE.Color('#F5C800'), // bright yellow-gold
+    new THREE.Color('#2D6E3E'), // forest green
+    new THREE.Color('#009DAA'), // teal
+    new THREE.Color('#F5C800'), // gold
+  ],
+  VIP: [
+    new THREE.Color('#B8936A'), // warm tan leather
+    new THREE.Color('#C9A87A'), // lighter tan
+    new THREE.Color('#F0E0C8'), // ivory accent
+  ],
+  COURTSIDE: [
+    new THREE.Color('#1A1A2E'), // near-black
+    new THREE.Color('#16213E'), // very dark navy
+    new THREE.Color('#0F3460'), // dark navy for variety
+  ],
 };
 
 const SEAT_COLORS = {
@@ -148,10 +168,21 @@ function TierInstancedSeats({
       } else if (isTicketingMode && !item.matchesFilter) {
         tmp.copy(SEAT_COLORS.SOLD);
       } else {
-        // Authentic tier studio color, brightened when its section is hovered in overhead
-        tmp.copy(palette[(item.seat.seatNumber + idx) % palette.length]);
+        // Deterministic BLOCK pattern: group seats in clusters of 3-4 per color
+        // This matches the real arena photo mosaic pattern
+        const palette = TIER_STUDIO_COLORS[kind];
+        const seatNum = item.seat.seatNumber;
+        const rowIdx = idx % Math.max(1, (item.section.rows[0]?.seats.length ?? 8));
+        // Block index: every 3 seats changes color, row offset creates the checkerboard mosaic
+        const blockSize = 3;
+        const rowBlock = Math.floor(rowIdx / blockSize);
+        const sectionOffset = Math.abs(item.section.id.charCodeAt(0) - 65) % palette.length;
+        const colorIdx = (rowBlock + sectionOffset) % palette.length;
+        
         if (isSectionHovered && cameraStage === 'SEAT_MAP_OVERHEAD') {
-          tmp.lerp(new THREE.Color('#F5E6C8'), 0.35);
+          tmp.copy(palette[colorIdx]).lerp(new THREE.Color('#F5E6C8'), 0.28);
+        } else {
+          tmp.copy(palette[colorIdx]);
         }
       }
 

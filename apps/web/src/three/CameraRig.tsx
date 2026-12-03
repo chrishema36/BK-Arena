@@ -125,13 +125,12 @@ export function CameraRig() {
       isTransitioning.current = true;
     } else if (cameraStage === 'SEAT_MAP_OVERHEAD') {
       if (isPortrait) {
-        // Pull back proportionally on narrow phones so the entire oval bowl fits cleanly
-        const distY = Math.min(138, Math.max(98, 66 / Math.max(aspect, 0.45)));
-        targetCamPos.current.set(0, distY, 10);
-        targetLookAt.current.set(0, 0.5, 0);
+        targetCamPos.current.set(0, 92, 0);
+        targetLookAt.current.set(0, 0, 0);
       } else {
-        targetCamPos.current.set(0, 68, 5);
-        targetLookAt.current.set(0, 0.5, 0);
+        // True architectural top-down — perfectly flat, centered oval bowl
+        targetCamPos.current.set(0, 78, 0);
+        targetLookAt.current.set(0, 0, 0);
       }
       isTransitioning.current = true;
     } else if (cameraStage === 'SECTION_ZOOM' && selectedSection) {
@@ -140,10 +139,10 @@ export function CameraRig() {
       const isFloor = selectedSection.tier === 'FLOOR';
       const isCourtside = selectedSection.tier === 'COURTSIDE';
       const isVip = selectedSection.tier === 'VIP';
-      // Close enough that individual sculpted chairs are big & clearly clickable
-      const distBase = isFloor ? 10.5 : isCourtside ? 8.6 : isVip ? 9.8 : 11.6;
-      const dist = isPortrait ? distBase * 1.22 : distBase;
-      const elev = isFloor ? 7.8 : isCourtside ? 3.2 : isVip ? 1.6 : 4.2;
+      // Close enough to see individual chairs clearly, far enough to show full section + court
+      const distBase = isFloor ? 11.5 : isCourtside ? 9.2 : isVip ? 10.5 : 14.5;
+      const dist = isPortrait ? distBase * 1.28 : distBase;
+      const elev = isFloor ? 8.5 : isCourtside ? 4.0 : isVip ? 3.5 : 6.5;
 
       const cx = selectedSection.posX + sin * dist;
       const cy = selectedSection.posY + elev;
@@ -253,7 +252,7 @@ export function CameraRig() {
       dampingFactor={0.08}
       minDistance={3}
       maxDistance={165}
-      maxPolarAngle={Math.PI * 0.48}
+      maxPolarAngle={cameraStage === 'SEAT_MAP_OVERHEAD' ? 0.04 : Math.PI * 0.48}
       enableRotate={cameraStage !== 'SEAT_MAP_OVERHEAD'}
     />
   );

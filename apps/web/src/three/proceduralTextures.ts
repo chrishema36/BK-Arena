@@ -145,15 +145,15 @@ export function createBasketballCourtTexture(): THREE.CanvasTexture {
     }
   }
 
-  // Painted keys (deep obsidian-navy with gold trim)
+  // Painted keys — real BK Arena light blue (#5BB8D4 matching photos)
   const keyW = 310;
   const keyH = 260;
-  ctx.fillStyle = '#0B3066';
+  ctx.fillStyle = '#5BB8D4';
   ctx.fillRect(padX, H / 2 - keyH / 2, keyW, keyH);
   ctx.fillRect(padX + cw - keyW, H / 2 - keyH / 2, keyW, keyH);
 
-  // Subtle gold inner key lane accent
-  ctx.strokeStyle = 'rgba(233, 185, 75, 0.55)';
+  // White key inner border
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 4;
   ctx.strokeRect(padX + 12, H / 2 - keyH / 2 + 12, keyW - 24, keyH - 24);
   ctx.strokeRect(padX + cw - keyW + 12, H / 2 - keyH / 2 + 12, keyW - 24, keyH - 24);
@@ -308,7 +308,7 @@ export function createLedRibbonTexture(messages: string[], accent = '#E9B94B'): 
   ctx.fillRect(0, 0, 2048, 5);
   ctx.fillRect(0, 123, 2048, 5);
 
-  const items = messages.length > 0 ? messages : ["BK ARENA · AFRICA'S EVENTS HUB"];
+  const items = messages.length > 0 ? messages : ["VISIT RWANDA · BK ARENA KIGALI", 'WELCOME TO BK ARENA · KIGALI'];
   const segCount = Math.max(items.length, 3);
   const segW = 2048 / segCount;
   ctx.font = '800 28px Manrope, Inter, sans-serif';

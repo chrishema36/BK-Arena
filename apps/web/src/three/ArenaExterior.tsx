@@ -304,13 +304,13 @@ export function ArenaExterior({ cameraStage, activeSpaceId, lowPerf }: ArenaExte
         ))}
 
         {/* 3. Upper Perforated Imigongo Facade Crown (+10.8m to +17.0m) */}
-        {/* Inner Golden-Amber Night Uplighting Diffuser */}
+        {/* Inner Terracotta/Copper-Brown Night Uplighting Diffuser — matches real arena (#C47A5A) */}
         <mesh position={[0, 13.9, 0]}>
           <cylinderGeometry args={[38.35, 38.35, 5.9, 64, 1, true]} />
           <meshStandardMaterial
             ref={imigongoBacklightRef}
-            color="#D99B38"
-            emissive="#E9B94B"
+            color="#C47A5A"
+            emissive="#D4825A"
             emissiveIntensity={1.45}
             transparent
             opacity={0.78}
@@ -318,7 +318,7 @@ export function ArenaExterior({ cameraStage, activeSpaceId, lowPerf }: ArenaExte
           />
         </mesh>
 
-        {/* Outer Laser-Cut Perforated Bronze Imigongo Screen */}
+        {/* Outer Laser-Cut Perforated Terracotta Imigongo Screen */}
         <mesh position={[0, 13.9, 0]}>
           <cylinderGeometry args={[39.1, 39.1, 6.2, 72, 1, true]} />
           <meshStandardMaterial
@@ -326,8 +326,8 @@ export function ArenaExterior({ cameraStage, activeSpaceId, lowPerf }: ArenaExte
             alphaMap={imigongo.alphaMap}
             alphaTest={0.38}
             transparent
-            metalness={0.55}
-            roughness={0.42}
+            metalness={0.35}
+            roughness={0.52}
             side={THREE.DoubleSide}
           />
         </mesh>

@@ -3,9 +3,7 @@ import * as THREE from 'three';
 function mergeNonIndexed(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const nonIndexed = geometries.map((g) => (g.index ? g.toNonIndexed() : g));
   let totalVerts = 0;
-  for (const g of nonIndexed) {
-    totalVerts += g.attributes.position.count;
-  }
+  for (const g of nonIndexed) totalVerts += g.attributes.position.count;
 
   const positions = new Float32Array(totalVerts * 3);
   const normals = new Float32Array(totalVerts * 3);
@@ -14,10 +12,7 @@ function mergeNonIndexed(geometries: THREE.BufferGeometry[]): THREE.BufferGeomet
   for (const g of nonIndexed) {
     const pos = g.attributes.position as THREE.BufferAttribute;
     let norm = g.attributes.normal as THREE.BufferAttribute | undefined;
-    if (!norm) {
-      g.computeVertexNormals();
-      norm = g.attributes.normal as THREE.BufferAttribute;
-    }
+    if (!norm) { g.computeVertexNormals(); norm = g.attributes.normal as THREE.BufferAttribute; }
     positions.set(pos.array as Float32Array, offset * 3);
     normals.set(norm.array as Float32Array, offset * 3);
     offset += pos.count;
@@ -31,193 +26,160 @@ function mergeNonIndexed(geometries: THREE.BufferGeometry[]): THREE.BufferGeomet
   return merged;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * BOWL SEAT — Royal blue stadium bucket seat
- * Compact curved backrest, fold-up pan, slim armrests. Faces local +Z.
- * ──────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+ * BOWL SEAT — Accurate compact molded plastic stadium seat
+ * Matches real BK Arena / Kigali Arena chairs:
+ *   - Central steel pedestal stanchion with wide foot plate
+ *   - Flat fold-up seat pan (no recline when folded)
+ *   - Shallow curved backrest with slight recline (~15°)
+ *   - NO armrests on regular bowl seats (matches photo exactly)
+ *   - Rounded front lip on seat pan
+ * Faces local +Z (toward the court).
+ * ───────────────────────────────────────────────────────────────────────── */
 export function createBowlSeatGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  // Pedestal stanchion & foot
-  const stanchion = new THREE.BoxGeometry(0.07, 0.22, 0.07);
-  stanchion.translate(0, 0.11, -0.07);
+  // Central pedestal stanchion
+  const stanchion = new THREE.CylinderGeometry(0.034, 0.038, 0.26, 8);
+  stanchion.translate(0, 0.13, -0.04);
   parts.push(stanchion);
 
-  const foot = new THREE.BoxGeometry(0.16, 0.028, 0.14);
-  foot.translate(0, 0.014, -0.07);
+  // Foot plate (wide, flat)
+  const foot = new THREE.BoxGeometry(0.22, 0.025, 0.18);
+  foot.translate(0, 0.012, -0.04);
   parts.push(foot);
 
-  // Fold-up seat pan (slightly sloped)
-  const seatPan = new THREE.BoxGeometry(0.40, 0.055, 0.33);
-  seatPan.rotateX(-0.08);
-  seatPan.translate(0, 0.24, 0.05);
+  // Seat pan — compact, slightly wider than deep
+  const seatPan = new THREE.BoxGeometry(0.42, 0.048, 0.32);
+  seatPan.rotateX(-0.05); // very slight forward tilt
+  seatPan.translate(0, 0.26, 0.04);
   parts.push(seatPan);
 
-  // Curved backrest (angled for lumbar)
-  const backrest = new THREE.BoxGeometry(0.40, 0.38, 0.05);
-  backrest.rotateX(-0.18);
-  backrest.translate(0, 0.44, -0.14);
+  // Front rounded lip of seat pan
+  const frontLip = new THREE.CylinderGeometry(0.028, 0.028, 0.42, 10);
+  frontLip.rotateZ(Math.PI / 2);
+  frontLip.translate(0, 0.248, 0.20);
+  parts.push(frontLip);
+
+  // Backrest — shallow, slightly reclined (~15°), curved face
+  const backrest = new THREE.BoxGeometry(0.42, 0.36, 0.052);
+  backrest.rotateX(-0.26); // ~15° recline
+  backrest.translate(0, 0.43, -0.13);
   parts.push(backrest);
 
-  // Backrest top accent cap
-  const topCap = new THREE.CylinderGeometry(0.028, 0.028, 0.38, 8);
-  topCap.rotateZ(Math.PI / 2);
-  topCap.translate(0, 0.625, -0.17);
-  parts.push(topCap);
+  // Top backrest rail (rounded cylinder cap — the visible top edge in photos)
+  const topRail = new THREE.CylinderGeometry(0.026, 0.026, 0.42, 10);
+  topRail.rotateZ(Math.PI / 2);
+  topRail.translate(0, 0.60, -0.155);
+  parts.push(topRail);
 
-  // Slim armrests
-  const armL = new THREE.BoxGeometry(0.038, 0.032, 0.24);
-  armL.translate(-0.21, 0.36, 0.02);
-  parts.push(armL);
+  // Side stiffeners connecting backrest to stanchion
+  const sideL = new THREE.BoxGeometry(0.022, 0.18, 0.08);
+  sideL.translate(-0.21, 0.32, -0.06);
+  parts.push(sideL);
 
-  const armR = new THREE.BoxGeometry(0.038, 0.032, 0.24);
-  armR.translate(0.21, 0.36, 0.02);
-  parts.push(armR);
+  const sideR = new THREE.BoxGeometry(0.022, 0.18, 0.08);
+  sideR.translate(0.21, 0.32, -0.06);
+  parts.push(sideR);
 
   return mergeNonIndexed(parts);
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * VIP ARMCHAIR — Plush cognac/amber club chair
- * Wider pan, tall padded backrest with headrest wings, thick rounded arms.
- * ──────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+ * VIP ARMCHAIR — Upholstered club/hospitality seat
+ * Distinguished by wider pan, tall padded backrest, prominent armrests
+ * ───────────────────────────────────────────────────────────────────────── */
 export function createVipArmchairGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  // Wide pedestal base
-  const base = new THREE.BoxGeometry(0.30, 0.10, 0.28);
-  base.translate(0, 0.05, -0.02);
+  // Wider pedestal base
+  const base = new THREE.BoxGeometry(0.52, 0.08, 0.36);
+  base.translate(0, 0.04, 0);
   parts.push(base);
 
-  // Plush wide seat cushion (rounded via capsule)
-  const cushion = new THREE.BoxGeometry(0.52, 0.10, 0.42);
-  cushion.rotateX(-0.05);
-  cushion.translate(0, 0.27, 0.04);
+  // Plush seat cushion — wider & deeper than bowl seat
+  const cushion = new THREE.BoxGeometry(0.52, 0.09, 0.42);
+  cushion.rotateX(-0.04);
+  cushion.translate(0, 0.25, 0.04);
   parts.push(cushion);
 
-  // Cushion front rounded lip
-  const lip = new THREE.CylinderGeometry(0.05, 0.05, 0.52, 10);
-  lip.rotateZ(Math.PI / 2);
-  lip.translate(0, 0.255, 0.24);
-  parts.push(lip);
+  // Rounded front edge of cushion
+  const frontLip = new THREE.CylinderGeometry(0.046, 0.046, 0.52, 10);
+  frontLip.rotateZ(Math.PI / 2);
+  frontLip.translate(0, 0.238, 0.25);
+  parts.push(frontLip);
 
   // Tall padded backrest
-  const backrestLower = new THREE.BoxGeometry(0.52, 0.50, 0.10);
-  backrestLower.rotateX(-0.12);
-  backrestLower.translate(0, 0.55, -0.16);
-  parts.push(backrestLower);
+  const backrest = new THREE.BoxGeometry(0.50, 0.52, 0.09);
+  backrest.rotateX(-0.14);
+  backrest.translate(0, 0.56, -0.17);
+  parts.push(backrest);
 
-  // Headrest with side wings
-  const headrest = new THREE.BoxGeometry(0.40, 0.16, 0.12);
-  headrest.rotateX(-0.05);
-  headrest.translate(0, 0.86, -0.19);
+  // Headrest bump at top of backrest
+  const headrest = new THREE.BoxGeometry(0.36, 0.14, 0.11);
+  headrest.translate(0, 0.84, -0.20);
   parts.push(headrest);
 
-  const wingL = new THREE.BoxGeometry(0.07, 0.22, 0.11);
-  wingL.translate(-0.235, 0.80, -0.17);
-  parts.push(wingL);
-
-  const wingR = new THREE.BoxGeometry(0.07, 0.22, 0.11);
-  wingR.translate(0.235, 0.80, -0.17);
-  parts.push(wingR);
-
-  // Thick rounded armrests
-  const armL = new THREE.CapsuleGeometry(0.055, 0.34, 4, 8);
-  armL.rotateX(Math.PI / 2);
-  armL.translate(-0.29, 0.44, 0.02);
+  // Thick padded armrests — the key VIP distinguisher
+  const armL = new THREE.BoxGeometry(0.072, 0.052, 0.38);
+  armL.translate(-0.286, 0.38, 0.0);
   parts.push(armL);
+  const armCapL = new THREE.CylinderGeometry(0.036, 0.036, 0.072, 8);
+  armCapL.rotateZ(Math.PI / 2);
+  armCapL.translate(-0.286, 0.38, -0.19);
+  parts.push(armCapL);
 
-  const armR = new THREE.CapsuleGeometry(0.055, 0.34, 4, 8);
-  armR.rotateX(Math.PI / 2);
-  armR.translate(0.29, 0.44, 0.02);
+  const armR = new THREE.BoxGeometry(0.072, 0.052, 0.38);
+  armR.translate(0.286, 0.38, 0.0);
   parts.push(armR);
+  const armCapR = new THREE.CylinderGeometry(0.036, 0.036, 0.072, 8);
+  armCapR.rotateZ(Math.PI / 2);
+  armCapR.translate(0.286, 0.38, -0.19);
+  parts.push(armCapR);
 
   return mergeNonIndexed(parts);
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * COURTSIDE CHAIR — Executive dark obsidian floor chair with gold trim
- * Low-profile wide seat, slim gold armrests, slight recline. Faces +Z.
- * ──────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+ * COURTSIDE CHAIR — Simple dark folding chair on the court apron
+ * Matches real arena: simple dark folding chair with thin legs
+ * ───────────────────────────────────────────────────────────────────────── */
 export function createCourtsideChairGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  // Low wide platform base
-  const base = new THREE.BoxGeometry(0.36, 0.05, 0.30);
-  base.translate(0, 0.025, 0);
-  parts.push(base);
-
-  // Wide low seat cushion
-  const seat = new THREE.BoxGeometry(0.50, 0.07, 0.40);
-  seat.rotateX(-0.03);
-  seat.translate(0, 0.10, 0.03);
+  // Thin seat pad
+  const seat = new THREE.BoxGeometry(0.42, 0.040, 0.36);
+  seat.translate(0, 0.46, 0.02);
   parts.push(seat);
 
-  // Slightly reclined backrest (low executive)
-  const backrest = new THREE.BoxGeometry(0.50, 0.34, 0.07);
-  backrest.rotateX(-0.22);
-  backrest.translate(0, 0.28, -0.12);
-  parts.push(backrest);
+  // Simple flat backrest
+  const back = new THREE.BoxGeometry(0.42, 0.34, 0.038);
+  back.rotateX(-0.12);
+  back.translate(0, 0.65, -0.10);
+  parts.push(back);
 
-  // Gold accent piping on backrest top
-  const goldTrim = new THREE.CylinderGeometry(0.018, 0.018, 0.50, 8);
-  goldTrim.rotateZ(Math.PI / 2);
-  goldTrim.translate(0, 0.445, -0.15);
-  parts.push(goldTrim);
+  // 4 thin metal legs
+  const legPositions: [number, number, number][] = [
+    [-0.16, 0.23, 0.14], [0.16, 0.23, 0.14],
+    [-0.16, 0.23, -0.14], [0.16, 0.23, -0.14],
+  ];
+  for (const [x, y, z] of legPositions) {
+    const leg = new THREE.CylinderGeometry(0.012, 0.012, 0.46, 6);
+    leg.translate(x, y, z);
+    parts.push(leg);
+  }
 
-  // Slim gold-trimmed armrests
-  const armL = new THREE.BoxGeometry(0.035, 0.030, 0.30);
-  armL.translate(-0.265, 0.22, 0.0);
-  parts.push(armL);
-
-  const armR = new THREE.BoxGeometry(0.035, 0.030, 0.30);
-  armR.translate(0.265, 0.22, 0.0);
-  parts.push(armR);
+  // Thin cross-bar between front legs
+  const bar = new THREE.BoxGeometry(0.32, 0.016, 0.016);
+  bar.translate(0, 0.12, 0.14);
+  parts.push(bar);
 
   return mergeNonIndexed(parts);
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * LEGACY: Architectural corner fill chair (used by ArenaStructure corners)
- * ──────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+ * CORNER FILL — Used by ArenaStructure architectural corner seats
+ * ───────────────────────────────────────────────────────────────────────── */
 export function createSculptedChairGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-
-  const stanchion = new THREE.BoxGeometry(0.08, 0.24, 0.08);
-  stanchion.translate(0, 0.12, -0.06);
-  parts.push(stanchion);
-
-  const foot = new THREE.BoxGeometry(0.18, 0.03, 0.16);
-  foot.translate(0, 0.015, -0.06);
-  parts.push(foot);
-
-  const seatPan = new THREE.BoxGeometry(0.41, 0.075, 0.35);
-  seatPan.rotateX(-0.06);
-  seatPan.translate(0, 0.25, 0.05);
-  parts.push(seatPan);
-
-  const frontLip = new THREE.CylinderGeometry(0.036, 0.036, 0.41, 8);
-  frontLip.rotateZ(Math.PI / 2);
-  frontLip.translate(0, 0.242, 0.22);
-  parts.push(frontLip);
-
-  const backrest = new THREE.BoxGeometry(0.41, 0.42, 0.065);
-  backrest.rotateX(-0.14);
-  backrest.translate(0, 0.47, -0.13);
-  parts.push(backrest);
-
-  const topCap = new THREE.CylinderGeometry(0.032, 0.032, 0.39, 8);
-  topCap.rotateZ(Math.PI / 2);
-  topCap.translate(0, 0.675, -0.16);
-  parts.push(topCap);
-
-  const armL = new THREE.BoxGeometry(0.045, 0.038, 0.26);
-  armL.translate(-0.215, 0.38, 0.02);
-  parts.push(armL);
-
-  const armR = new THREE.BoxGeometry(0.045, 0.038, 0.26);
-  armR.translate(0.215, 0.38, 0.02);
-  parts.push(armR);
-
-  return mergeNonIndexed(parts);
+  return createBowlSeatGeometry();
 }

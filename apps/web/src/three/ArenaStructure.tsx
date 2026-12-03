@@ -84,7 +84,7 @@ export function ArenaStructure({
     const active = sponsors.filter((s) => s.isActive).map((s) => s.ledMessage);
     return active.length > 0
       ? active
-      : ["BK ARENA KIGALI · AFRICA'S EVENTS HUB", 'VISIT RWANDA · KIGALI EXPERIENCE'];
+      : ["VISIT RWANDA · BK ARENA KIGALI", 'WELCOME TO BK ARENA · KIGALI · VISIT RWANDA'];
   }, [sponsors]);
 
   const ledRibbonTex = useMemo(() => createLedRibbonTexture(messages, '#E9B94B'), [messages]);

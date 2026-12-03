@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Eye,
   Grid2x2,
   Layers,
@@ -67,6 +68,19 @@ export function SeatSelectionPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [rowDrawerOpen, setRowDrawerOpen] = useState(false);
   const [reserving, setReserving] = useState(false);
+  // Mobile dock: auto-collapse in SECTION_ZOOM so chairs are not covered
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  // Auto-collapse dock on mobile when entering section zoom
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isMobile = window.innerWidth < 768;
+    if (isMobile && cameraStage === 'SECTION_ZOOM') {
+      setDockCollapsed(true);
+    } else if (cameraStage === 'SEAT_MAP_OVERHEAD' || cameraStage === 'SEAT_VIEW') {
+      setDockCollapsed(false);
+    }
+  }, [cameraStage]);
 
   // Load event-specific seat map and active reservation hold
   useEffect(() => {
@@ -515,9 +529,32 @@ export function SeatSelectionPage() {
       )}
 
       {/* ===================================================================== */}
-      {/* BOTTOM LUXURY FLOATING DOCK (Video-inspired unobstructed layout)      */}
+      {/* BOTTOM FLOATING DOCK — collapses on mobile in SECTION_ZOOM           */}
       {/* ===================================================================== */}
       <div className="mt-auto pt-2 flex flex-col items-center gap-2">
+        {/* Mobile collapsed pull-tab — only shown when dock is collapsed */}
+        {dockCollapsed && (
+          <button
+            type="button"
+            onClick={() => setDockCollapsed(false)}
+            className="pointer-events-auto flex items-center gap-2 px-5 py-2 rounded-full glass-panel border border-white/20 text-xs font-bold text-white shadow-xl"
+          >
+            <ChevronUp className="w-3.5 h-3.5 text-[#E9B94B]" />
+            <span>
+              {selectedSection
+                ? `${selectedSection.name} · ${selectedSection.availableSeats} seats`
+                : 'Show Dock'}
+            </span>
+            {basket.length > 0 && (
+              <span className="bg-[#E9B94B] text-[#071426] rounded-full px-2 py-0.5 text-[10px] font-extrabold">
+                {basket.length}
+              </span>
+            )}
+          </button>
+        )}
+
+        {/* Full dock — hidden on mobile when collapsed */}
+        <div className={dockCollapsed ? 'hidden' : 'w-full flex flex-col items-center gap-2'}>
         {/* Expandable Filters & Best Available Drawer (Overhead Stage) */}
         {filtersOpen && cameraStage === 'SEAT_MAP_OVERHEAD' && (
           <div className="pointer-events-auto w-full max-w-xl glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-2xl border-[#E9B94B]/35">
@@ -943,10 +980,10 @@ export function SeatSelectionPage() {
           ) : (
             <>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#1E5CC4]" /> Bowl Available
+                <span className="w-2 h-2 rounded-full bg-[#009DAA]" /> Bowl Available
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#C87D49]" /> VIP Suites
+                <span className="w-2 h-2 rounded-full bg-[#B8936A]" /> VIP Suites
               </span>
               <span className="flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#38BDF8]" /> {t.ticketing.selected}
@@ -959,6 +996,7 @@ export function SeatSelectionPage() {
           <span className="text-slate-600">·</span>
           <span>{t.ticketing.provisionalNote}</span>
         </div>
+      </div>
       </div>
     </div>
   );

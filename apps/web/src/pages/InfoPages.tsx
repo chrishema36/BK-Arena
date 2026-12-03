@@ -22,7 +22,7 @@ export function ExperiencesPage() {
   useEffect(() => setCameraStage('HERO_AERIAL'), [setCameraStage]);
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-[1440px] w-full mx-auto space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -104,7 +104,7 @@ export function AboutPage() {
   useEffect(() => setCameraStage('HERO_AERIAL'), [setCameraStage]);
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-5xl w-full mx-auto space-y-8">
         <div className="glass-panel rounded-3xl overflow-hidden">
           <div className="relative h-72">
@@ -177,7 +177,7 @@ export function ContactPage() {
   };
 
   return (
-    <div className="relative z-20 min-h-screen bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
+    <div className="relative z-20 min-h-screen pointer-events-auto bg-[#071426]/90 backdrop-blur-md flex flex-col justify-between">
       <div className="pt-24 pb-16 px-4 sm:px-8 max-w-5xl w-full mx-auto grid md:grid-cols-12 gap-6">
         <div className="md:col-span-5 glass-panel rounded-3xl p-6 space-y-5">
           <div>
